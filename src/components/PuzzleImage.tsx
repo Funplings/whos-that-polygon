@@ -41,7 +41,22 @@ export function PuzzleImage({
   // Which puzzle's pieces have loaded. Until then the PNG stays visible
   // underneath, so the art never blinks out while they download.
   const [piecesReadyFor, setPiecesReadyFor] = useState<string | null>(null)
-  const piecesShown = pieces !== undefined && piecesReadyFor === slug
+  // Whether the PNG's filter fade has finished. A win turns on the pieces
+  // and full colour at once; the pieces must wait for the fade, or they'd
+  // snap to full colour over a PNG that's still dark. Reset on a stage
+  // change (during render, so the first frame already counts as fading);
+  // a new slug remounts the PNG at its stage, so nothing fades.
+  const [fade, setFade] = useState({ slug, clueStage, settled: true })
+  if (fade.slug !== slug) {
+    setFade({ slug, clueStage, settled: true })
+  } else if (fade.clueStage !== clueStage) {
+    setFade({ slug, clueStage, settled: false })
+  }
+  const settle = () => setFade((f) => ({ ...f, settled: true }))
+  // Until then the stack stays hidden: pieces finish downloading one by one,
+  // and a lower one that arrived first would show alone above the PNG.
+  const piecesShown =
+    pieces !== undefined && piecesReadyFor === slug && fade.settled
   return (
     // fit-square-parent/fit-square size the starburst as the largest square
     // that fits the space left over by the top bar and bottom controls: in
@@ -87,6 +102,8 @@ export function PuzzleImage({
                   filter: STAGE_FILTERS[clueStage],
                   visibility: piecesShown ? 'hidden' : undefined,
                 }}
+                onTransitionEnd={settle}
+                onTransitionCancel={settle}
                 // pointer-events-none: the clue filters are cosmetic — the
                 // fetched PNG is full colour — so the image must not offer
                 // its own context menu ("open image in a new tab" was a
@@ -101,7 +118,10 @@ export function PuzzleImage({
               </div>
             )}
             {pieces && (
-              <div className="absolute inset-0">
+              <div
+                className="absolute inset-0"
+                style={{ visibility: piecesShown ? undefined : 'hidden' }}
+              >
                 <PieceStack
                   key={slug}
                   pieces={pieces}
