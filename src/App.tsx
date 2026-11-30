@@ -47,11 +47,11 @@ import { SKIP, type ClueStage } from './game/types'
 const PARALLEL_RAYS =
   new URLSearchParams(window.location.search).get('rays') === 'parallel'
 
-/** 2026-11-25 → 11.25.26, sliced straight from the ISO date so no timezone
+/** 2026-11-25 → 11/25/26, sliced straight from the ISO date so no timezone
  *  can shift it. */
 function shortDate(dateISO: string): string {
   const [y, m, d] = dateISO.split('-')
-  return `${m}.${d}.${y.slice(2)}`
+  return `${m}/${d}/${y.slice(2)}`
 }
 
 function App() {
@@ -308,16 +308,16 @@ function App() {
                 onClick={prevDate ? () => slide.go('prev') : undefined}
               />
               {/* Fixed width, so the box and arrows hold still from day to
-                  day: 13.12em is the widest this text can get up to #999.
+                  day: 14.875em is the widest this text can get up to #999.
                   Pokemon Classic's digits are 1.125em except "1" (1em), "#"
-                  is 0.875em, "." 0.5em and " · " 1.117em, so the worst case
-                  is three non-1 digits and an all-wide date, e.g.
-                  "#200 · 02.02.26" (4.25 + 1.117 + 7.75). From #1000
+                  is 0.875em, "/" 1.125em and " - " 1.625em, so the worst
+                  case is three non-1 digits and an all-wide date, e.g.
+                  "#200 - 02/02/26" (4.25 + 1.625 + 9). From #1000
                   (2029-05-13) it outgrows this and widens, rather than
                   clipping. */}
               <div className="gb-frame gb-frame-sm bg-paper px-1 text-sm whitespace-nowrap text-ink">
-                <span className="inline-block min-w-[13.12em] text-center">
-                  <span className="pixel-bold">#{game.puzzle.number}</span> ·{' '}
+                <span className="inline-block min-w-[14.875em] text-center">
+                  <span className="pixel-bold">#{game.puzzle.number}</span> -{' '}
                   {shortDate(game.puzzle.date)}
                 </span>
               </div>
