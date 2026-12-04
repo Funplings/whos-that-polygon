@@ -203,3 +203,45 @@ button:not(:disabled) {
 body {
   font-family: 'Pokemon Classic', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 }
+
+/* Keyboard condensed view (useKeyboardMode). Everything moves on the same
+   curve and duration, roughly the iOS keyboard's own, so the page settles
+   with it instead of jumping. */
+:root {
+  --keyboard-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --keyboard-duration: 300ms;
+}
+.keyboard-ease {
+  transition-property: padding, opacity, visibility;
+  transition-duration: var(--keyboard-duration);
+  transition-timing-function: var(--keyboard-ease);
+}
+
+/* A section the condensed view folds away: the grid row eases between its
+   content's height and zero. The content clips while folded and for the
+   length of the unfold (overflow animates discretely), then lets things that
+   poke out, like the swap button, show again. */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--keyboard-duration) var(--keyboard-ease),
+    opacity var(--keyboard-duration) var(--keyboard-ease);
+}
+.fold > * {
+  min-height: 0;
+  animation: fold-clip var(--keyboard-duration);
+}
+.fold-closed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.fold-closed > * {
+  overflow: hidden;
+}
+@keyframes fold-clip {
+  from,
+  to {
+    overflow: hidden;
+  }
+}

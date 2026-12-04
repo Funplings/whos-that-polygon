@@ -84,8 +84,10 @@ function App() {
   // Typing on a phone: the keyboard covers the bottom half, so drop to just
   // the starburst and the answer bar, sized to the space above it. (A win
   // disables the field without a focusout in every browser, hence !ended.)
-  const keyboard = useKeyboardMode(searchInputRef)
+  const pageRef = useRef<HTMLDivElement>(null)
+  const keyboard = useKeyboardMode(searchInputRef, pageRef)
   const condensed = keyboard.condensed && !ended
+  const fold = `fold ${condensed ? 'fold-closed' : ''}`
 
   // Don't interrupt manual testing with the first-visit rules panel.
   const [panel, setPanel] = useState<PanelView | null>(() =>
@@ -285,46 +287,47 @@ function App() {
     // One screen, no scrolling: top bar, starburst filling the middle, and the
     // controls locked to the bottom. overflow-clip (not hidden) so no scroll
     // container forms around the fixed-position drawer.
-    // Condensed, it's pinned to the visible area above the keyboard: iOS
-    // pans the page rather than shrinking it, so top follows that pan.
+    // Condensed, padding fits the content into the visible area above the
+    // keyboard, while the page (and its backdrop) stays full height beneath.
     <div
-      className={`eyecatch flex h-dvh flex-col overflow-clip ${
+      ref={pageRef}
+      className={`eyecatch keyboard-ease flex h-dvh flex-col overflow-clip ${
         PARALLEL_RAYS ? 'eyecatch-parallel' : ''
-      } ${condensed ? 'fixed inset-x-0' : ''}`}
+      }`}
       style={
         condensed
-          ? { top: keyboard.offsetTop, height: keyboard.height }
+          ? {
+              paddingTop: keyboard.insets.top,
+              paddingBottom: keyboard.insets.bottom,
+            }
           : undefined
       }
     >
       {/* The logo anchors the top-left corner; the edge tabs start 64px down,
           so the corner is its alone. */}
-      <header
-        className={`flex items-start justify-between gap-3 px-3 pt-3 ${
-          condensed ? 'hidden' : ''
-        }`}
-      >
-        <img
-          src={logo}
-          alt="Who’s That Polygon?"
-          className="logo-outline h-10 w-auto lg:h-12"
-        />
-        {/* The puzzle's own date, which is the Eastern one it rolls over on —
+      <div className={fold}>
+        <header className="flex items-start justify-between gap-3 px-3 pt-3">
+          <img
+            src={logo}
+            alt="Who’s That Polygon?"
+            className="logo-outline h-10 w-auto lg:h-12"
+          />
+          {/* The puzzle's own date, which is the Eastern one it rolls over on —
             not the viewer's local date. Those differ for most of the world for
             part of each day, and showing the local one would label the puzzle
             with a date it doesn't belong to. */}
-        {game.birthday ? (
-          <div className="gb-frame gb-frame-sm bg-paper px-2 text-sm text-ink">
-            Birthday Special
-          </div>
-        ) : (
-          !game.preview && (
-            <div className="flex items-center gap-0.5">
-              <NavArrow
-                direction="prev"
-                onClick={prevDate ? () => slide.go('prev') : undefined}
-              />
-              {/* Fixed width, so the box and arrows hold still from day to
+          {game.birthday ? (
+            <div className="gb-frame gb-frame-sm bg-paper px-2 text-sm text-ink">
+              Birthday Special
+            </div>
+          ) : (
+            !game.preview && (
+              <div className="flex items-center gap-0.5">
+                <NavArrow
+                  direction="prev"
+                  onClick={prevDate ? () => slide.go('prev') : undefined}
+                />
+                {/* Fixed width, so the box and arrows hold still from day to
                   day: 14.875em is the widest this text can get up to #999.
                   Pokemon Classic's digits are 1.125em except "1" (1em), "#"
                   is 0.875em, "/" 1.125em and " - " 1.625em, so the worst
@@ -332,20 +335,21 @@ function App() {
                   "#200 - 02/02/26" (4.25 + 1.625 + 9). From #1000
                   (2029-05-13) it outgrows this and widens, rather than
                   clipping. */}
-              <div className="gb-frame gb-frame-sm bg-paper px-1 text-sm whitespace-nowrap text-ink">
-                <span className="inline-block min-w-[14.875em] text-center">
-                  <span className="pixel-bold">#{game.puzzle.number}</span> -{' '}
-                  {shortDate(game.puzzle.date)}
-                </span>
+                <div className="gb-frame gb-frame-sm bg-paper px-1 text-sm whitespace-nowrap text-ink">
+                  <span className="inline-block min-w-[14.875em] text-center">
+                    <span className="pixel-bold">#{game.puzzle.number}</span> -{' '}
+                    {shortDate(game.puzzle.date)}
+                  </span>
+                </div>
+                <NavArrow
+                  direction="next"
+                  onClick={nextDate ? () => slide.go('next') : undefined}
+                />
               </div>
-              <NavArrow
-                direction="next"
-                onClick={nextDate ? () => slide.go('next') : undefined}
-              />
-            </div>
-          )
-        )}
-      </header>
+            )
+          )}
+        </header>
+      </div>
 
       {/* Testing banners, floated so they never disturb the fixed layout. */}
       {!condensed &&
@@ -382,7 +386,7 @@ function App() {
           drive the slide; vertical panning and pinch-zoom stay native. */}
       {/* Condensed, tapping the starburst puts the keyboard away. */}
       <main
-        className={`min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
+        className={`keyboard-ease min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
           condensed ? 'pt-2' : ''
         }`}
         onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
@@ -406,10 +410,11 @@ function App() {
           shown (stages not yet unlocked render greyed out), the
           guesses/solution views match at 8.5rem, and the input/share slot is
           fixed at h-16 — so the starburst above never resizes mid-game. */}
-      {/* pb reserves the one-line footer strip. gap-3 leaves the swap button
-          that pokes above the guesses/solution box clear of the toggle. */}
+      {/* pb reserves the one-line footer strip. The guesses/solution box's
+          pt-3 leaves the swap button that pokes above it clear of the toggle
+          (and inside its fold, which clips). */}
       <div
-        className={`mx-auto flex w-full max-w-sm flex-col gap-3 px-4 ${
+        className={`keyboard-ease mx-auto flex w-full max-w-sm flex-col px-4 ${
           condensed ? 'pb-2' : 'pb-7'
         }`}
       >
@@ -417,58 +422,66 @@ function App() {
             strip of its own, which leaves the starburst more room on phones.
             Keyed by puzzle so it starts hidden again on every puzzle (or
             revealed, if it was opened earlier that day). */}
-        <div className={`flex gap-2 ${condensed ? 'hidden' : ''}`}>
-          {gen && (
-            <GenHint
-              key={puzzleKey}
-              gen={gen}
-              initiallyShown={game.hintUsed}
-              onReveal={game.markHintUsed}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <ClueProgression
-              unlockedStage={game.clueStage}
-              selectedStage={selectedClueStage}
-              onSelect={(stage) => setStagePick({ key: stageKey, stage })}
-            />
+        <div className={fold}>
+          <div className="flex gap-2">
+            {gen && (
+              <GenHint
+                key={puzzleKey}
+                gen={gen}
+                initiallyShown={game.hintUsed}
+                onReveal={game.markHintUsed}
+              />
+            )}
+            <div className="min-w-0 flex-1">
+              <ClueProgression
+                unlockedStage={game.clueStage}
+                selectedStage={selectedClueStage}
+                onSelect={(stage) => setStagePick({ key: stageKey, stage })}
+              />
+            </div>
           </div>
         </div>
 
-        {ended && showSolution ? (
-          <SolutionBox
-            status={game.status}
-            answer={game.puzzle.answer}
-            guessCount={game.guesses.length}
-            onSwap={() => setSolutionPick({ key: puzzleKey, show: false })}
-          />
-        ) : (
-          <div className={`relative ${condensed ? 'hidden' : ''}`}>
-            <GuessRow
-              guesses={game.guesses}
-              answer={game.puzzle.answer}
-              onEmptySlotClick={
-                ended ? undefined : () => searchInputRef.current?.focus()
-              }
-              onSkip={
-                ended
-                  ? undefined
-                  : () =>
-                      // Straight through once "Don't show again" was ticked.
-                      isSkipConfirmOff()
-                        ? game.skipGuess()
-                        : setSkipFor(skipKey)
-              }
-            />
-            {ended && (
-              <SwapButton
-                onClick={() => setSolutionPick({ key: puzzleKey, show: true })}
-                label="Show the solution"
-                position="-top-2 -right-2"
+        <div className={fold}>
+          <div className="py-3">
+            {ended && showSolution ? (
+              <SolutionBox
+                status={game.status}
+                answer={game.puzzle.answer}
+                guessCount={game.guesses.length}
+                onSwap={() => setSolutionPick({ key: puzzleKey, show: false })}
               />
+            ) : (
+              <div className="relative">
+                <GuessRow
+                  guesses={game.guesses}
+                  answer={game.puzzle.answer}
+                  onEmptySlotClick={
+                    ended ? undefined : () => searchInputRef.current?.focus()
+                  }
+                  onSkip={
+                    ended
+                      ? undefined
+                      : () =>
+                          // Straight through once "Don't show again" was ticked.
+                          isSkipConfirmOff()
+                            ? game.skipGuess()
+                            : setSkipFor(skipKey)
+                  }
+                />
+                {ended && (
+                  <SwapButton
+                    onClick={() =>
+                      setSolutionPick({ key: puzzleKey, show: true })
+                    }
+                    label="Show the solution"
+                    position="-top-2 -right-2"
+                  />
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
 
         <div className="flex h-16 flex-col justify-center">
           {ended && !game.preview ? (
@@ -498,8 +511,8 @@ function App() {
           collide with the answer bar above. (The legal line lives in the
           help drawer, off the game view.) */}
       <footer
-        className={`pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75 ${
-          condensed ? 'hidden' : ''
+        className={`keyboard-ease pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75 ${
+          condensed ? 'invisible opacity-0' : ''
         }`}
       >
         <p>
