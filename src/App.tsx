@@ -38,6 +38,7 @@ import {
 } from './lib/storage'
 import { useGlobalResults } from './lib/globalResults'
 import { useSlideNav } from './lib/useSlideNav'
+import { useKeyboardMode } from './lib/useKeyboardMode'
 import { playBirthdayJingle, playLossBuzzer, playWinJingle } from './lib/sfx'
 import logo from './resources/images/assets/Logo.svg'
 import { SKIP, type ClueStage } from './game/types'
@@ -80,6 +81,11 @@ function App() {
     !game.birthday &&
     game.puzzle.date === today
   const ended = game.status !== 'playing'
+  // Typing on a phone: the keyboard covers the bottom half, so drop to just
+  // the starburst and the answer bar, sized to the space above it. (A win
+  // disables the field without a focusout in every browser, hence !ended.)
+  const keyboard = useKeyboardMode(searchInputRef)
+  const condensed = keyboard.condensed && !ended
 
   // Don't interrupt manual testing with the first-visit rules panel.
   const [panel, setPanel] = useState<PanelView | null>(() =>
@@ -279,14 +285,25 @@ function App() {
     // One screen, no scrolling: top bar, starburst filling the middle, and the
     // controls locked to the bottom. overflow-clip (not hidden) so no scroll
     // container forms around the fixed-position drawer.
+    // Condensed, it's pinned to the visible area above the keyboard: iOS
+    // pans the page rather than shrinking it, so top follows that pan.
     <div
       className={`eyecatch flex h-dvh flex-col overflow-clip ${
         PARALLEL_RAYS ? 'eyecatch-parallel' : ''
-      }`}
+      } ${condensed ? 'fixed inset-x-0' : ''}`}
+      style={
+        condensed
+          ? { top: keyboard.offsetTop, height: keyboard.height }
+          : undefined
+      }
     >
       {/* The logo anchors the top-left corner; the edge tabs start 64px down,
           so the corner is its alone. */}
-      <header className="flex items-start justify-between gap-3 px-3 pt-3">
+      <header
+        className={`flex items-start justify-between gap-3 px-3 pt-3 ${
+          condensed ? 'hidden' : ''
+        }`}
+      >
         <img
           src={logo}
           alt="Who’s That Polygon?"
@@ -331,39 +348,44 @@ function App() {
       </header>
 
       {/* Testing banners, floated so they never disturb the fixed layout. */}
-      {(STAGING || game.preview || game.dateOverride || game.previewMiss) && (
-        <div className="pointer-events-none absolute inset-x-4 top-16 z-30 flex flex-col items-center gap-1">
-          {STAGING && (
-            <div className="border-2 border-ink bg-poke-red px-3 py-1 text-center text-xs text-white">
-              Staging · all {archivePuzzles.length} puzzles unlocked · results
-              not counted
-            </div>
-          )}
-          {game.preview && (
-            <div className="border-2 border-ink bg-gold px-3 py-1 text-center text-xs text-ink">
-              Preview mode · testing <strong>{game.puzzle.answer}</strong> · not
-              saved
-            </div>
-          )}
-          {game.dateOverride && (
-            <div className="border-2 border-ink bg-sky-300 px-3 py-1 text-center text-xs text-ink">
-              Testing <strong>{game.dateOverride}</strong> · puzzle #
-              {game.puzzle.number} · not saved
-            </div>
-          )}
-          {game.previewMiss && (
-            <div className="border-2 border-ink bg-paper px-3 py-1 text-center text-xs text-poke-red">
-              No polygon found for “{game.previewMiss}” — showing today’s puzzle
-              instead.
-            </div>
-          )}
-        </div>
-      )}
+      {!condensed &&
+        (STAGING || game.preview || game.dateOverride || game.previewMiss) && (
+          <div className="pointer-events-none absolute inset-x-4 top-16 z-30 flex flex-col items-center gap-1">
+            {STAGING && (
+              <div className="border-2 border-ink bg-poke-red px-3 py-1 text-center text-xs text-white">
+                Staging · all {archivePuzzles.length} puzzles unlocked · results
+                not counted
+              </div>
+            )}
+            {game.preview && (
+              <div className="border-2 border-ink bg-gold px-3 py-1 text-center text-xs text-ink">
+                Preview mode · testing <strong>{game.puzzle.answer}</strong> ·
+                not saved
+              </div>
+            )}
+            {game.dateOverride && (
+              <div className="border-2 border-ink bg-sky-300 px-3 py-1 text-center text-xs text-ink">
+                Testing <strong>{game.dateOverride}</strong> · puzzle #
+                {game.puzzle.number} · not saved
+              </div>
+            )}
+            {game.previewMiss && (
+              <div className="border-2 border-ink bg-paper px-3 py-1 text-center text-xs text-poke-red">
+                No polygon found for “{game.previewMiss}” — showing today’s
+                puzzle instead.
+              </div>
+            )}
+          </div>
+        )}
 
       {/* touch-action keeps the browser from claiming sideways drags, which
           drive the slide; vertical panning and pinch-zoom stay native. */}
+      {/* Condensed, tapping the starburst puts the keyboard away. */}
       <main
-        className="min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom]"
+        className={`min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
+          condensed ? 'pt-2' : ''
+        }`}
+        onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
         {...slide.handlers}
       >
         <div ref={slide.ref} className="h-full" style={slide.style}>
@@ -386,12 +408,16 @@ function App() {
           fixed at h-16 — so the starburst above never resizes mid-game. */}
       {/* pb reserves the one-line footer strip. gap-3 leaves the swap button
           that pokes above the guesses/solution box clear of the toggle. */}
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-3 px-4 pb-7">
+      <div
+        className={`mx-auto flex w-full max-w-sm flex-col gap-3 px-4 ${
+          condensed ? 'pb-2' : 'pb-7'
+        }`}
+      >
         {/* The gen hint shares the view select's row rather than taking a
             strip of its own, which leaves the starburst more room on phones.
             Keyed by puzzle so it starts hidden again on every puzzle (or
             revealed, if it was opened earlier that day). */}
-        <div className="flex gap-2">
+        <div className={`flex gap-2 ${condensed ? 'hidden' : ''}`}>
           {gen && (
             <GenHint
               key={puzzleKey}
@@ -417,7 +443,7 @@ function App() {
             onSwap={() => setSolutionPick({ key: puzzleKey, show: false })}
           />
         ) : (
-          <div className="relative">
+          <div className={`relative ${condensed ? 'hidden' : ''}`}>
             <GuessRow
               guesses={game.guesses}
               answer={game.puzzle.answer}
@@ -471,7 +497,11 @@ function App() {
       {/* Credits, tucked into the bottom stack's padding strip so they never
           collide with the answer bar above. (The legal line lives in the
           help drawer, off the game view.) */}
-      <footer className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75">
+      <footer
+        className={`pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75 ${
+          condensed ? 'hidden' : ''
+        }`}
+      >
         <p>
           website by{' '}
           <a
@@ -520,14 +550,17 @@ function App() {
         />
       )}
 
-      <SideTabs
-        open={panel}
-        onOpen={closePanel}
-        puzzles={archivePuzzles}
-        onSelectDate={setSelectedDate}
-        notify={dexNotify}
-        hideDex={game.birthday}
-      />
+      {/* Hidden rather than unmounted, so the drawer keeps its state. */}
+      <div className={condensed ? 'hidden' : 'contents'}>
+        <SideTabs
+          open={panel}
+          onOpen={closePanel}
+          puzzles={archivePuzzles}
+          onSelectDate={setSelectedDate}
+          notify={dexNotify}
+          hideDex={game.birthday}
+        />
+      </div>
 
       {noticeOpen && <UpdateNotice onClose={closeNotice} />}
 
