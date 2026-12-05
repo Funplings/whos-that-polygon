@@ -106,12 +106,32 @@ export function useKeyboardMode(
       }
     }
 
+    // While typing, the page doesn't move under a finger at all. iOS lets a
+    // drag pan the visible area over the page (the keyboard leaves room for
+    // it), and the insets can only follow that a frame late, so it lagged.
+    // Lists that genuinely scroll (the suggestions) still do.
+    function onTouchMove(e: TouchEvent) {
+      if (document.activeElement !== input.current) return
+      for (let el = e.target as Element | null; el; el = el.parentElement) {
+        if (el === document.body) break
+        const { overflowY } = getComputedStyle(el)
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll') &&
+          el.scrollHeight > el.clientHeight
+        )
+          return
+      }
+      e.preventDefault()
+    }
+
+    document.addEventListener('touchmove', onTouchMove, { passive: false })
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', measure)
     vv?.addEventListener('resize', measure)
     vv?.addEventListener('scroll', measure)
     return () => {
       clearTimeout(guessTimer)
+      document.removeEventListener('touchmove', onTouchMove)
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', measure)
       vv?.removeEventListener('resize', measure)

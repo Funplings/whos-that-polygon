@@ -103,7 +103,7 @@ export function SearchBar({ disabled, onSubmit, inputRef, caught }: Props) {
         // above the keyboard on mobile.
         <ul
           role="listbox"
-          className="absolute bottom-full z-10 mb-1 max-h-64 w-full overflow-auto border-2 border-ink bg-paper py-1 shadow-[4px_4px_0_0_var(--color-ink)]"
+          className="absolute bottom-full z-10 mb-1 max-h-64 w-full overflow-auto overscroll-contain border-2 border-ink bg-paper py-1 shadow-[4px_4px_0_0_var(--color-ink)]"
         >
           {results.map((p, i) => (
             <li
