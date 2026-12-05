@@ -25,7 +25,7 @@ const pressable =
 
 /**
  * What stays on screen while typing on a phone, when the guess rows and the
- * hint/view row fold away: the guesses so far (flagging the last one), the
+ * hint/view row fold away: the guesses so far, the
  * gen hint, the view select and Skip.
  *
  * Nothing here may take focus from the guess field — that would put the
@@ -74,13 +74,6 @@ export function TypingStrip({
               </span>
             </li>
           ))}
-          {/* The last guess's slot, flagged so it doesn't come as a
-              surprise that this one ends the game. */}
-          {last && (
-            <li className="flex h-7 shrink-0 items-center border-2 border-ink bg-ink px-2 text-[0.625rem] whitespace-nowrap text-gold">
-              Last guess!
-            </li>
-          )}
         </ul>
       )}
       {/* Armed, the confirmation takes over the row: there isn't room
