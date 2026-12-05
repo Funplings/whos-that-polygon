@@ -13,6 +13,9 @@ const KEYBOARD_MIN = 80
  *  autofill bar. */
 let lastKeyboard: number | null = null
 
+/** How long after focus to trust that guess while the keyboard opens. */
+const GUESS_MS = 700
+
 interface KeyboardMode {
   /** The guess field has focus on a touch device, with the keyboard up. */
   condensed: boolean
@@ -47,6 +50,19 @@ export function useKeyboardMode(
     // keyboard closing without a blur (Android's back button, a hardware
     // keyboard) ends the condensed view too.
     let opened = false
+    // Until when to keep guessing the keyboard's height before it reports in
+    // (see below), and the check that ends the guess.
+    let guessUntil = 0
+    let guessTimer: ReturnType<typeof setTimeout> | undefined
+
+    function onFocusIn() {
+      if (document.activeElement === input.current) {
+        guessUntil = performance.now() + GUESS_MS
+        clearTimeout(guessTimer)
+        guessTimer = setTimeout(measure, GUESS_MS + 50)
+      }
+      measure()
+    }
 
     function measure() {
       const field = input.current
@@ -75,22 +91,28 @@ export function useKeyboardMode(
         // It reopening fires a resize, which condenses again.
         setFocused(false)
         setInsets({ top: 0, bottom: 0 })
-      } else {
+      } else if (performance.now() < guessUntil) {
         // Still on its way up: aim for where it will be.
         setFocused(true)
         setInsets({
           top,
           bottom: Math.max(0, (lastKeyboard ?? pageHeight * 0.5) - top),
         })
+      } else {
+        // No on-screen keyboard came (a hardware one is attached): stop
+        // guessing and fit what's really visible, or the guess's gap stays.
+        setFocused(true)
+        setInsets({ top, bottom: Math.max(0, pageHeight - top - visible) })
       }
     }
 
-    document.addEventListener('focusin', measure)
+    document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', measure)
     vv?.addEventListener('resize', measure)
     vv?.addEventListener('scroll', measure)
     return () => {
-      document.removeEventListener('focusin', measure)
+      clearTimeout(guessTimer)
+      document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('focusout', measure)
       vv?.removeEventListener('resize', measure)
       vv?.removeEventListener('scroll', measure)

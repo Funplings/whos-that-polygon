@@ -74,6 +74,9 @@ export function SearchBar({ disabled, onSubmit, inputRef, caught }: Props) {
           setOpen(true)
         }}
         onFocus={() => setOpen(true)}
+        // Putting the keyboard away (iOS's Done) closes the list too; picking
+        // a result doesn't blur first (its mousedown is prevented).
+        onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
         aria-label="Guess the Pokémon"
         title="Who’s that Polygon?"

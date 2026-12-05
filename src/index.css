@@ -204,6 +204,20 @@ body {
   font-family: 'Pokemon Classic', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 }
 
+/* The backdrop's base red under everything, for whatever shows past the
+   page: iOS pans the page up as the keyboard opens, leaving nothing of it
+   behind the keyboard's translucent bars, which showed white. */
+html {
+  background-color: #d33b3b;
+}
+
+/* The game is one fixed screen: no rubber-band dragging the whole page past
+   its top or bottom edge. Scrolling inside panels (the Dex) still works. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
 /* Keyboard condensed view (useKeyboardMode). Everything moves on the same
    curve and duration, roughly the iOS keyboard's own, so the page settles
    with it instead of jumping. */
