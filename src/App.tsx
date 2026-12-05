@@ -39,6 +39,7 @@ import {
 import { useGlobalResults } from './lib/globalResults'
 import { useSlideNav } from './lib/useSlideNav'
 import { useKeyboardMode } from './lib/useKeyboardMode'
+import { TypingStrip } from './components/TypingStrip'
 import { playBirthdayJingle, playLossBuzzer, playWinJingle } from './lib/sfx'
 import logo from './resources/images/assets/Logo.svg'
 import { SKIP, type ClueStage } from './game/types'
@@ -141,6 +142,20 @@ function App() {
   // Straight through once "Don't show again" was ticked.
   const skip = () =>
     isSkipConfirmOff() ? game.skipGuess() : setSkipFor(skipKey)
+  // The gen hint's shown/hidden, keyed like the picks above: each puzzle
+  // starts hidden, or revealed if it was opened earlier that day. Held here
+  // so the full view's chip and the typing strip's agree.
+  const [hintPick, setHintPick] = useState<{
+    key: string
+    shown: boolean
+  } | null>(null)
+  const hintShown =
+    hintPick?.key === puzzleKey ? hintPick.shown : game.hintUsed
+  function toggleHint() {
+    // Every reveal is reported; useGame decides whether it counts as a hint.
+    if (!hintShown) game.markHintUsed()
+    setHintPick({ key: puzzleKey, shown: !hintShown })
+  }
 
   // Finished games report to the global tally and load it. Date probes
   // (/MM-DD-YYYY) can look but don't submit — they're not real plays. The
@@ -423,18 +438,11 @@ function App() {
         }`}
       >
         {/* The gen hint shares the view select's row rather than taking a
-            strip of its own, which leaves the starburst more room on phones.
-            Keyed by puzzle so it starts hidden again on every puzzle (or
-            revealed, if it was opened earlier that day). */}
+            strip of its own, which leaves the starburst more room on phones. */}
         <div className={fold}>
           <div className="flex gap-2">
             {gen && (
-              <GenHint
-                key={puzzleKey}
-                gen={gen}
-                initiallyShown={game.hintUsed}
-                onReveal={game.markHintUsed}
-              />
+              <GenHint gen={gen} shown={hintShown} onToggle={toggleHint} />
             )}
             <div className="min-w-0 flex-1">
               <ClueProgression
@@ -479,34 +487,27 @@ function App() {
           </div>
         </div>
 
-        {/* While typing, the guess rows (and their Skip) are folded away,
-            so Skip comes along above the input, at its right end. */}
+        {/* While typing, the guess rows and hint row are folded away, so
+            this strip carries what of them still matters. */}
         <div
           className={`fold ${condensed ? '' : 'fold-closed'}`}
           inert={!condensed}
         >
-          {/* The padding sits a level in: on the fold's own child it would
-              hold 8px open even while folded. */}
+          {/* The strip's padding sits a level in: on the fold's own child it
+              would hold the gap open even while folded. */}
           <div>
-            <div className="flex justify-end pb-2">
-              <button
-                type="button"
-                // The press mustn't blur the field: that would unfold the
-                // view and move this button away before the click lands.
-                // Skipping straight through keeps the keyboard up; one that
-                // needs confirming puts it away, so the dialog isn't hidden
-                // behind it.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  if (!isSkipConfirmOff()) searchInputRef.current?.blur()
-                  skip()
-                }}
-                aria-haspopup="dialog"
-                className="border-2 border-ink bg-paper px-2 py-0.5 text-xs text-ink shadow-[2px_2px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-75 hover:bg-white active:translate-x-0.5 active:shadow-none"
-              >
-                Skip
-              </button>
-            </div>
+            <TypingStrip
+              guesses={game.guesses}
+              puzzleKey={puzzleKey}
+              gen={gen}
+              hintShown={hintShown}
+              onToggleHint={toggleHint}
+              unlockedStage={game.clueStage}
+              selectedStage={selectedClueStage}
+              onSelectStage={(stage) => setStagePick({ key: stageKey, stage })}
+              confirmSkip={!isSkipConfirmOff()}
+              onSkip={game.skipGuess}
+            />
           </div>
         </div>
 
