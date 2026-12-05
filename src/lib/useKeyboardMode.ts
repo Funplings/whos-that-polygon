@@ -57,18 +57,31 @@ export function useKeyboardMode(
         return
       }
       const pageHeight = page.current?.clientHeight ?? window.innerHeight
+      const visible = vv?.height ?? pageHeight
       const top = vv?.offsetTop ?? 0
-      const keyboard = pageHeight - top - (vv?.height ?? pageHeight)
-      setFocused(true)
+      // The keyboard is whatever the visible area lost. iOS also pans the
+      // page up by about as much, but that's separate: `top` absorbs it.
+      // (Subtracting the pan here made the keyboard measure ~0 the moment
+      // it opened.)
+      const keyboard = pageHeight - visible
       if (keyboard >= KEYBOARD_MIN) {
         opened = true
         lastKeyboard = keyboard
-        setInsets({ top, bottom: keyboard })
+        setFocused(true)
+        setInsets({ top, bottom: pageHeight - top - visible })
       } else if (opened) {
-        field.blur() // keyboard dismissed; focusout resets the rest
+        // Keyboard put away with the field still focused: back to the full
+        // view, without blurring (a mistaken blur would shut the keyboard).
+        // It reopening fires a resize, which condenses again.
+        setFocused(false)
+        setInsets({ top: 0, bottom: 0 })
       } else {
         // Still on its way up: aim for where it will be.
-        setInsets({ top, bottom: lastKeyboard ?? pageHeight * 0.5 })
+        setFocused(true)
+        setInsets({
+          top,
+          bottom: Math.max(0, (lastKeyboard ?? pageHeight * 0.5) - top),
+        })
       }
     }
 
