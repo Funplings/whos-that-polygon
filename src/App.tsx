@@ -384,13 +384,14 @@ function App() {
 
       {/* touch-action keeps the browser from claiming sideways drags, which
           drive the slide; vertical panning and pinch-zoom stay native. */}
-      {/* Condensed, tapping the starburst puts the keyboard away. */}
+      {/* Condensed, tapping the starburst puts the keyboard away, and
+          swiping doesn't change puzzle: typing stays on this one. */}
       <main
         className={`keyboard-ease min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
           condensed ? 'pt-2' : ''
         }`}
         onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
-        {...slide.handlers}
+        {...(condensed ? {} : slide.handlers)}
       >
         <div ref={slide.ref} className="h-full" style={slide.style}>
           <PuzzleImage
