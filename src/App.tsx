@@ -138,6 +138,9 @@ function App() {
   const skipKey = `${puzzleKey}:${game.guesses.length}`
   const [skipFor, setSkipFor] = useState<string | null>(null)
   const skipOpen = skipFor === skipKey && game.status === 'playing'
+  // Straight through once "Don't show again" was ticked.
+  const skip = () =>
+    isSkipConfirmOff() ? game.skipGuess() : setSkipFor(skipKey)
 
   // Finished games report to the global tally and load it. Date probes
   // (/MM-DD-YYYY) can look but don't submit — they're not real plays. The
@@ -460,15 +463,7 @@ function App() {
                   onEmptySlotClick={
                     ended ? undefined : () => searchInputRef.current?.focus()
                   }
-                  onSkip={
-                    ended
-                      ? undefined
-                      : () =>
-                          // Straight through once "Don't show again" was ticked.
-                          isSkipConfirmOff()
-                            ? game.skipGuess()
-                            : setSkipFor(skipKey)
-                  }
+                  onSkip={ended ? undefined : skip}
                 />
                 {ended && (
                   <SwapButton
@@ -481,6 +476,37 @@ function App() {
                 )}
               </div>
             )}
+          </div>
+        </div>
+
+        {/* While typing, the guess rows (and their Skip) are folded away,
+            so Skip comes along above the input, at its right end. */}
+        <div
+          className={`fold ${condensed ? '' : 'fold-closed'}`}
+          inert={!condensed}
+        >
+          {/* The padding sits a level in: on the fold's own child it would
+              hold 8px open even while folded. */}
+          <div>
+            <div className="flex justify-end pb-2">
+              <button
+                type="button"
+                // The press mustn't blur the field: that would unfold the
+                // view and move this button away before the click lands.
+                // Skipping straight through keeps the keyboard up; one that
+                // needs confirming puts it away, so the dialog isn't hidden
+                // behind it.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  if (!isSkipConfirmOff()) searchInputRef.current?.blur()
+                  skip()
+                }}
+                aria-haspopup="dialog"
+                className="border-2 border-ink bg-paper px-2 py-0.5 text-xs text-ink shadow-[2px_2px_0_0_var(--color-ink)] transition-[translate,box-shadow] duration-75 hover:bg-white active:translate-x-0.5 active:shadow-none"
+              >
+                Skip
+              </button>
+            </div>
           </div>
         </div>
 
