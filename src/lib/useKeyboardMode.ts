@@ -16,6 +16,10 @@ let lastKeyboard: number | null = null
 /** How long after focus to trust that guess while the keyboard opens. */
 const GUESS_MS = 700
 
+/** How long the page must hold still, out of typing mode, before checking it
+ *  came back to the top: iOS takes about 350ms to undo its own pan. */
+const SETTLE_MS = 400
+
 interface KeyboardMode {
   /** The guess field has focus on a touch device, with the keyboard up. */
   condensed: boolean
@@ -35,10 +39,14 @@ interface KeyboardMode {
  * too late to start moving: so on focus the layout heads straight for the
  * last measured size (a guess the first time) and corrects when the real one
  * arrives.
+ *
+ * `active` is false once the puzzle is over. A win removes the focused field
+ * from the page, which not every browser reports as a focusout.
  */
 export function useKeyboardMode(
   input: React.RefObject<HTMLInputElement | null>,
   page: React.RefObject<HTMLElement | null>,
+  active: boolean,
 ): KeyboardMode {
   const [focused, setFocused] = useState(false)
   const [insets, setInsets] = useState({ top: 0, bottom: 0 })
@@ -139,5 +147,41 @@ export function useKeyboardMode(
     }
   }, [input, page])
 
-  return { condensed: focused, insets }
+  const condensed = focused && active
+
+  // iOS makes room for the keyboard by scrolling the whole page up, and
+  // sometimes doesn't scroll it back when the keyboard closes, leaving the
+  // game stranded half off the top. The page never scrolls otherwise, so
+  // whenever nobody is typing it belongs at 0.
+  useEffect(() => {
+    if (!TOUCH || condensed) return
+    const vv = window.visualViewport
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    function settle() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        // Another field (the Dex's search) may have the keyboard up, and
+        // pinch-zoomed the player is panning on purpose.
+        if (document.activeElement?.matches('input, textarea')) return
+        if (vv && vv.scale > 1.01) return
+        if (window.scrollY !== 0) window.scrollTo(0, 0)
+      }, SETTLE_MS)
+    }
+
+    settle()
+    document.addEventListener('focusout', settle)
+    window.addEventListener('scroll', settle)
+    vv?.addEventListener('resize', settle)
+    vv?.addEventListener('scroll', settle)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('focusout', settle)
+      window.removeEventListener('scroll', settle)
+      vv?.removeEventListener('resize', settle)
+      vv?.removeEventListener('scroll', settle)
+    }
+  }, [condensed])
+
+  return { condensed, insets }
 }

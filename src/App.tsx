@@ -83,11 +83,10 @@ function App() {
     game.puzzle.date === today
   const ended = game.status !== 'playing'
   // Typing on a phone: the keyboard covers the bottom half, so drop to just
-  // the starburst and the answer bar, sized to the space above it. (A win
-  // disables the field without a focusout in every browser, hence !ended.)
+  // the starburst and the answer bar, sized to the space above it.
   const pageRef = useRef<HTMLDivElement>(null)
-  const keyboard = useKeyboardMode(searchInputRef, pageRef)
-  const condensed = keyboard.condensed && !ended
+  const keyboard = useKeyboardMode(searchInputRef, pageRef, !ended)
+  const condensed = keyboard.condensed
   const fold = `fold ${condensed ? 'fold-closed' : ''}`
 
   // Don't interrupt manual testing with the first-visit rules panel.
