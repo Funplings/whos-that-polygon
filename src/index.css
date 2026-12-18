@@ -219,23 +219,18 @@ body {
 }
 
 /* Keyboard condensed view (useKeyboardMode). Everything moves on the same
-   curve and duration, roughly the iOS keyboard's own, so the page settles
-   with it instead of jumping. */
+   curve and duration, roughly the iOS keyboard's own (it rises in about
+   250ms on an iPhone), so the page settles with it instead of jumping. The
+   page's top padding in particular rides against iOS panning the page, and
+   only holds the game still while the two keep pace. */
 :root {
   --keyboard-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --keyboard-duration: 300ms;
+  --keyboard-duration: 250ms;
 }
 .keyboard-ease {
   transition-property: padding, opacity, visibility;
   transition-duration: var(--keyboard-duration);
   transition-timing-function: var(--keyboard-ease);
-}
-/* The page's top padding undoes iOS panning the page up for the keyboard, a
-   pan iOS makes in one step, so it must land in one step too. Eased, it
-   lagged the pan by its 300ms: the game shot up above the screen's top edge
-   and slid back down. Only the bottom (room for the keyboard) eases. */
-.keyboard-ease.pan-follow {
-  transition-property: padding-bottom, opacity, visibility;
 }
 
 /* A section the condensed view folds away: the grid row eases between its
