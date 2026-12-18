@@ -4916,6 +4916,13 @@
  },
  {
   "id": 555,
+  "name": "darmanitan-galar",
+  "displayName": "Galarian Darmanitan",
+  "artId": 10177,
+  "gen": 8
+ },
+ {
+  "id": 555,
   "name": "darmanitan-galar-zen",
   "displayName": "Darmanitan (Galar Zen)",
   "artId": 10178,
@@ -7042,20 +7049,6 @@
   "name": "magearna-mega",
   "displayName": "Mega Magearna",
   "artId": 10317,
-  "gen": 9
- },
- {
-  "id": 801,
-  "name": "magearna-original",
-  "displayName": "Magearna (Original)",
-  "artId": 10147,
-  "gen": 7
- },
- {
-  "id": 801,
-  "name": "magearna-original-mega",
-  "displayName": "Magearna (Original Mega)",
-  "artId": 10318,
   "gen": 9
  },
  {

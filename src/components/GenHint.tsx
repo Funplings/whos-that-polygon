@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import hideIcon from '../resources/images/assets/Hide.svg'
 import { genLabel, genNumeral } from '../game/pokemon'
 
@@ -11,10 +10,13 @@ const NUMERAL_SIZE: Record<number, string> = {
 
 interface Props {
   gen: number
-  /** Starts revealed — the player already opened it earlier today. */
-  initiallyShown: boolean
-  /** Called on every reveal; useGame decides whether it counts as a hint. */
-  onReveal: () => void
+  /** Revealed. Owned by App, so the full view's chip and the typing strip's
+   *  copy agree. */
+  shown: boolean
+  /** Flips it; App records a reveal as a hint used. */
+  onToggle: () => void
+  /** The shorter chip for the typing strip (TypingStrip). */
+  compact?: boolean
 }
 
 /**
@@ -24,15 +26,11 @@ interface Props {
  * which pokemon.json bakes in. The value box is fixed-width (VIII is the
  * longest numeral), so revealing it doesn't shift anything.
  */
-export function GenHint({ gen, initiallyShown, onReveal }: Props) {
-  const [shown, setShown] = useState(initiallyShown)
+export function GenHint({ gen, shown, onToggle, compact }: Props) {
   return (
     <button
       type="button"
-      onClick={() => {
-        if (!shown) onReveal()
-        setShown((s) => !s)
-      }}
+      onClick={onToggle}
       aria-pressed={shown}
       aria-label={
         shown
@@ -40,7 +38,9 @@ export function GenHint({ gen, initiallyShown, onReveal }: Props) {
           : 'Show which generation it was introduced in'
       }
       title="Generation it was introduced in"
-      className="flex h-11 shrink-0 items-center gap-1 border-2 border-ink bg-paper p-1 pl-2 text-xs whitespace-nowrap text-ink"
+      className={`flex shrink-0 items-center gap-1 border-2 border-ink bg-paper pl-2 text-xs whitespace-nowrap text-ink ${
+        compact ? 'h-7 p-0.5' : 'h-11 p-1'
+      }`}
     >
       <span>Gen</span>
       <span className="flex h-full w-9 items-center justify-center bg-ink text-paper">

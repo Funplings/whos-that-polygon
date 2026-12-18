@@ -38,6 +38,8 @@ import {
 } from './lib/storage'
 import { useGlobalResults } from './lib/globalResults'
 import { useSlideNav } from './lib/useSlideNav'
+import { useKeyboardMode } from './lib/useKeyboardMode'
+import { TypingStrip } from './components/TypingStrip'
 import { playBirthdayJingle, playLossBuzzer, playWinJingle } from './lib/sfx'
 import logo from './resources/images/assets/Logo.svg'
 import { SKIP, type ClueStage } from './game/types'
@@ -80,6 +82,12 @@ function App() {
     !game.birthday &&
     game.puzzle.date === today
   const ended = game.status !== 'playing'
+  // Typing on a phone: the keyboard covers the bottom half, so drop to just
+  // the starburst and the answer bar, sized to the space above it.
+  const pageRef = useRef<HTMLDivElement>(null)
+  const keyboard = useKeyboardMode(searchInputRef, pageRef, !ended)
+  const condensed = keyboard.condensed
+  const fold = `fold ${condensed ? 'fold-closed' : ''}`
 
   // Don't interrupt manual testing with the first-visit rules panel.
   const [panel, setPanel] = useState<PanelView | null>(() =>
@@ -130,6 +138,23 @@ function App() {
   const skipKey = `${puzzleKey}:${game.guesses.length}`
   const [skipFor, setSkipFor] = useState<string | null>(null)
   const skipOpen = skipFor === skipKey && game.status === 'playing'
+  // Straight through once "Don't show again" was ticked.
+  const skip = () =>
+    isSkipConfirmOff() ? game.skipGuess() : setSkipFor(skipKey)
+  // The gen hint's shown/hidden, keyed like the picks above: each puzzle
+  // starts hidden, or revealed if it was opened earlier that day. Held here
+  // so the full view's chip and the typing strip's agree.
+  const [hintPick, setHintPick] = useState<{
+    key: string
+    shown: boolean
+  } | null>(null)
+  const hintShown =
+    hintPick?.key === puzzleKey ? hintPick.shown : game.hintUsed
+  function toggleHint() {
+    // Every reveal is reported; useGame decides whether it counts as a hint.
+    if (!hintShown) game.markHintUsed()
+    setHintPick({ key: puzzleKey, shown: !hintShown })
+  }
 
   // Finished games report to the global tally and load it. Date probes
   // (/MM-DD-YYYY) can look but don't submit — they're not real plays. The
@@ -279,35 +304,47 @@ function App() {
     // One screen, no scrolling: top bar, starburst filling the middle, and the
     // controls locked to the bottom. overflow-clip (not hidden) so no scroll
     // container forms around the fixed-position drawer.
+    // Condensed, padding fits the content into the visible area above the
+    // keyboard, while the page (and its backdrop) stays full height beneath.
     <div
-      className={`eyecatch flex h-dvh flex-col overflow-clip ${
+      ref={pageRef}
+      className={`eyecatch keyboard-ease flex h-dvh flex-col overflow-clip ${
         PARALLEL_RAYS ? 'eyecatch-parallel' : ''
       }`}
+      style={
+        condensed
+          ? {
+              paddingTop: keyboard.insets.top,
+              paddingBottom: keyboard.insets.bottom,
+            }
+          : undefined
+      }
     >
       {/* The logo anchors the top-left corner; the edge tabs start 64px down,
           so the corner is its alone. */}
-      <header className="flex items-start justify-between gap-3 px-3 pt-3">
-        <img
-          src={logo}
-          alt="Who’s That Polygon?"
-          className="logo-outline h-10 w-auto lg:h-12"
-        />
-        {/* The puzzle's own date, which is the Eastern one it rolls over on —
+      <div className={fold}>
+        <header className="flex items-start justify-between gap-3 px-3 pt-3">
+          <img
+            src={logo}
+            alt="Who’s That Polygon?"
+            className="logo-outline h-10 w-auto lg:h-12"
+          />
+          {/* The puzzle's own date, which is the Eastern one it rolls over on —
             not the viewer's local date. Those differ for most of the world for
             part of each day, and showing the local one would label the puzzle
             with a date it doesn't belong to. */}
-        {game.birthday ? (
-          <div className="gb-frame gb-frame-sm bg-paper px-2 text-sm text-ink">
-            Birthday Special
-          </div>
-        ) : (
-          !game.preview && (
-            <div className="flex items-center gap-0.5">
-              <NavArrow
-                direction="prev"
-                onClick={prevDate ? () => slide.go('prev') : undefined}
-              />
-              {/* Fixed width, so the box and arrows hold still from day to
+          {game.birthday ? (
+            <div className="gb-frame gb-frame-sm bg-paper px-2 text-sm text-ink">
+              Birthday Special
+            </div>
+          ) : (
+            !game.preview && (
+              <div className="flex items-center gap-0.5">
+                <NavArrow
+                  direction="prev"
+                  onClick={prevDate ? () => slide.go('prev') : undefined}
+                />
+                {/* Fixed width, so the box and arrows hold still from day to
                   day: 14.875em is the widest this text can get up to #999.
                   Pokemon Classic's digits are 1.125em except "1" (1em), "#"
                   is 0.875em, "/" 1.125em and " - " 1.625em, so the worst
@@ -315,56 +352,63 @@ function App() {
                   "#200 - 02/02/26" (4.25 + 1.625 + 9). From #1000
                   (2029-05-13) it outgrows this and widens, rather than
                   clipping. */}
-              <div className="gb-frame gb-frame-sm bg-paper px-1 text-sm whitespace-nowrap text-ink">
-                <span className="inline-block min-w-[14.875em] text-center">
-                  <span className="pixel-bold">#{game.puzzle.number}</span> -{' '}
-                  {shortDate(game.puzzle.date)}
-                </span>
+                <div className="gb-frame gb-frame-sm bg-paper px-1 text-sm whitespace-nowrap text-ink">
+                  <span className="inline-block min-w-[14.875em] text-center">
+                    <span className="pixel-bold">#{game.puzzle.number}</span> -{' '}
+                    {shortDate(game.puzzle.date)}
+                  </span>
+                </div>
+                <NavArrow
+                  direction="next"
+                  onClick={nextDate ? () => slide.go('next') : undefined}
+                />
               </div>
-              <NavArrow
-                direction="next"
-                onClick={nextDate ? () => slide.go('next') : undefined}
-              />
-            </div>
-          )
-        )}
-      </header>
+            )
+          )}
+        </header>
+      </div>
 
       {/* Testing banners, floated so they never disturb the fixed layout. */}
-      {(STAGING || game.preview || game.dateOverride || game.previewMiss) && (
-        <div className="pointer-events-none absolute inset-x-4 top-16 z-30 flex flex-col items-center gap-1">
-          {STAGING && (
-            <div className="border-2 border-ink bg-poke-red px-3 py-1 text-center text-xs text-white">
-              Staging · all {archivePuzzles.length} puzzles unlocked · results
-              not counted
-            </div>
-          )}
-          {game.preview && (
-            <div className="border-2 border-ink bg-gold px-3 py-1 text-center text-xs text-ink">
-              Preview mode · testing <strong>{game.puzzle.answer}</strong> · not
-              saved
-            </div>
-          )}
-          {game.dateOverride && (
-            <div className="border-2 border-ink bg-sky-300 px-3 py-1 text-center text-xs text-ink">
-              Testing <strong>{game.dateOverride}</strong> · puzzle #
-              {game.puzzle.number} · not saved
-            </div>
-          )}
-          {game.previewMiss && (
-            <div className="border-2 border-ink bg-paper px-3 py-1 text-center text-xs text-poke-red">
-              No polygon found for “{game.previewMiss}” — showing today’s puzzle
-              instead.
-            </div>
-          )}
-        </div>
-      )}
+      {!condensed &&
+        (STAGING || game.preview || game.dateOverride || game.previewMiss) && (
+          <div className="pointer-events-none absolute inset-x-4 top-16 z-30 flex flex-col items-center gap-1">
+            {STAGING && (
+              <div className="border-2 border-ink bg-poke-red px-3 py-1 text-center text-xs text-white">
+                Staging · all {archivePuzzles.length} puzzles unlocked · results
+                not counted
+              </div>
+            )}
+            {game.preview && (
+              <div className="border-2 border-ink bg-gold px-3 py-1 text-center text-xs text-ink">
+                Preview mode · testing <strong>{game.puzzle.answer}</strong> ·
+                not saved
+              </div>
+            )}
+            {game.dateOverride && (
+              <div className="border-2 border-ink bg-sky-300 px-3 py-1 text-center text-xs text-ink">
+                Testing <strong>{game.dateOverride}</strong> · puzzle #
+                {game.puzzle.number} · not saved
+              </div>
+            )}
+            {game.previewMiss && (
+              <div className="border-2 border-ink bg-paper px-3 py-1 text-center text-xs text-poke-red">
+                No polygon found for “{game.previewMiss}” — showing today’s
+                puzzle instead.
+              </div>
+            )}
+          </div>
+        )}
 
       {/* touch-action keeps the browser from claiming sideways drags, which
           drive the slide; vertical panning and pinch-zoom stay native. */}
+      {/* Condensed, tapping the starburst puts the keyboard away, and
+          swiping doesn't change puzzle: typing stays on this one. */}
       <main
-        className="min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom]"
-        {...slide.handlers}
+        className={`keyboard-ease min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
+          condensed ? 'pt-2' : ''
+        }`}
+        onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
+        {...(condensed ? {} : slide.handlers)}
       >
         <div ref={slide.ref} className="h-full" style={slide.style}>
           <PuzzleImage
@@ -384,65 +428,87 @@ function App() {
           shown (stages not yet unlocked render greyed out), the
           guesses/solution views match at 8.5rem, and the input/share slot is
           fixed at h-16 — so the starburst above never resizes mid-game. */}
-      {/* pb reserves the one-line footer strip. gap-3 leaves the swap button
-          that pokes above the guesses/solution box clear of the toggle. */}
-      <div className="mx-auto flex w-full max-w-sm flex-col gap-3 px-4 pb-7">
+      {/* pb reserves the one-line footer strip. The guesses/solution box's
+          pt-3 leaves the swap button that pokes above it clear of the toggle
+          (and inside its fold, which clips). */}
+      <div
+        className={`keyboard-ease mx-auto flex w-full max-w-sm flex-col px-4 ${
+          condensed ? 'pb-2' : 'pb-7'
+        }`}
+      >
         {/* The gen hint shares the view select's row rather than taking a
-            strip of its own, which leaves the starburst more room on phones.
-            Keyed by puzzle so it starts hidden again on every puzzle (or
-            revealed, if it was opened earlier that day). */}
-        <div className="flex gap-2">
-          {gen && (
-            <GenHint
-              key={puzzleKey}
-              gen={gen}
-              initiallyShown={game.hintUsed}
-              onReveal={game.markHintUsed}
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <ClueProgression
-              unlockedStage={game.clueStage}
-              selectedStage={selectedClueStage}
-              onSelect={(stage) => setStagePick({ key: stageKey, stage })}
-            />
+            strip of its own, which leaves the starburst more room on phones. */}
+        <div className={fold}>
+          <div className="flex gap-2">
+            {gen && (
+              <GenHint gen={gen} shown={hintShown} onToggle={toggleHint} />
+            )}
+            <div className="min-w-0 flex-1">
+              <ClueProgression
+                unlockedStage={game.clueStage}
+                selectedStage={selectedClueStage}
+                onSelect={(stage) => setStagePick({ key: stageKey, stage })}
+              />
+            </div>
           </div>
         </div>
 
-        {ended && showSolution ? (
-          <SolutionBox
-            status={game.status}
-            answer={game.puzzle.answer}
-            guessCount={game.guesses.length}
-            onSwap={() => setSolutionPick({ key: puzzleKey, show: false })}
-          />
-        ) : (
-          <div className="relative">
-            <GuessRow
-              guesses={game.guesses}
-              answer={game.puzzle.answer}
-              onEmptySlotClick={
-                ended ? undefined : () => searchInputRef.current?.focus()
-              }
-              onSkip={
-                ended
-                  ? undefined
-                  : () =>
-                      // Straight through once "Don't show again" was ticked.
-                      isSkipConfirmOff()
-                        ? game.skipGuess()
-                        : setSkipFor(skipKey)
-              }
-            />
-            {ended && (
-              <SwapButton
-                onClick={() => setSolutionPick({ key: puzzleKey, show: true })}
-                label="Show the solution"
-                position="-top-2 -right-2"
+        <div className={fold}>
+          <div className="py-3">
+            {ended && showSolution ? (
+              <SolutionBox
+                status={game.status}
+                answer={game.puzzle.answer}
+                guessCount={game.guesses.length}
+                onSwap={() => setSolutionPick({ key: puzzleKey, show: false })}
               />
+            ) : (
+              <div className="relative">
+                <GuessRow
+                  guesses={game.guesses}
+                  answer={game.puzzle.answer}
+                  onEmptySlotClick={
+                    ended ? undefined : () => searchInputRef.current?.focus()
+                  }
+                  onSkip={ended ? undefined : skip}
+                />
+                {ended && (
+                  <SwapButton
+                    onClick={() =>
+                      setSolutionPick({ key: puzzleKey, show: true })
+                    }
+                    label="Show the solution"
+                    position="-top-2 -right-2"
+                  />
+                )}
+              </div>
             )}
           </div>
-        )}
+        </div>
+
+        {/* While typing, the guess rows and hint row are folded away, so
+            this strip carries what of them still matters. */}
+        <div
+          className={`fold ${condensed ? '' : 'fold-closed'}`}
+          inert={!condensed}
+        >
+          {/* The strip's padding sits a level in: on the fold's own child it
+              would hold the gap open even while folded. */}
+          <div>
+            <TypingStrip
+              guesses={game.guesses}
+              puzzleKey={puzzleKey}
+              gen={gen}
+              hintShown={hintShown}
+              onToggleHint={toggleHint}
+              unlockedStage={game.clueStage}
+              selectedStage={selectedClueStage}
+              onSelectStage={(stage) => setStagePick({ key: stageKey, stage })}
+              confirmSkip={!isSkipConfirmOff()}
+              onSkip={game.skipGuess}
+            />
+          </div>
+        </div>
 
         <div className="flex h-16 flex-col justify-center">
           {ended && !game.preview ? (
@@ -471,7 +537,11 @@ function App() {
       {/* Credits, tucked into the bottom stack's padding strip so they never
           collide with the answer bar above. (The legal line lives in the
           help drawer, off the game view.) */}
-      <footer className="pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75">
+      <footer
+        className={`keyboard-ease pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75 ${
+          condensed ? 'invisible opacity-0' : ''
+        }`}
+      >
         <p>
           website by{' '}
           <a
@@ -520,14 +590,17 @@ function App() {
         />
       )}
 
-      <SideTabs
-        open={panel}
-        onOpen={closePanel}
-        puzzles={archivePuzzles}
-        onSelectDate={setSelectedDate}
-        notify={dexNotify}
-        hideDex={game.birthday}
-      />
+      {/* Hidden rather than unmounted, so the drawer keeps its state. */}
+      <div className={condensed ? 'hidden' : 'contents'}>
+        <SideTabs
+          open={panel}
+          onOpen={closePanel}
+          puzzles={archivePuzzles}
+          onSelectDate={setSelectedDate}
+          notify={dexNotify}
+          hideDex={game.birthday}
+        />
+      </div>
 
       {noticeOpen && <UpdateNotice onClose={closeNotice} />}
 

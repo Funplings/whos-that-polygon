@@ -34,7 +34,7 @@ const BLOCKLIST = [
   /zygarde-(10-power-construct|50-power-construct)/, // dupes of 10/50
   /greninja-battle-bond/, // dupe of ash-greninja
   /rockruff-own-tempo/,
-  /darmanitan-(standard|galar)-standard/, // handled by default-suffix map below
+  /^magearna-original(-mega)?$/, // colour variants of Magearna / Mega Magearna
   /basculin-red-striped-starter/,
   /miraidon-glide-mode/,
   // Alt forms whose default counterpart already claims the base name via
@@ -52,6 +52,7 @@ const BLOCKLIST = [
 const RENAMES = {
   'jellicent-male': 'jellicent', // art is the female design, listed as plain Jellicent
   'tatsugiri-curly-mega': 'tatsugiri-mega',
+  'darmanitan-galar-standard': 'darmanitan-galar', // listed as plain Galarian Darmanitan
 }
 
 // --- Reveal-image overrides -----------------------------------------------
