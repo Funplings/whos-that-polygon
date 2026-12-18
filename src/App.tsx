@@ -415,7 +415,7 @@ function App() {
           inside its fold, which clips). */}
       <div
         className={`keyboard-ease mx-auto flex w-full max-w-sm flex-col px-4 ${
-          condensed ? 'pt-2' : ''
+          condensed ? 'pt-2' : 'pt-3'
         }`}
       >
         <div className="flex h-16 flex-col justify-center">
