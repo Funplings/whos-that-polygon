@@ -92,7 +92,7 @@ export function useGame(dateISO = todayISO()): GameState {
   // reset ran after paint, so switching days rendered one frame of the new
   // puzzle with the old puzzle's guesses — wrong status and clue stage for a
   // beat, which leaked answers, retriggered the stage cross-fade, and made
-  // the result jingle refire when opening finished days from the Dex.
+  // the result effects refire when opening finished days from the Dex.
   const puzzleKey = `${unpersisted ? 'u' : 'p'}:${activeDate}:${puzzle.answer}`
   const loadGuesses = () =>
     unpersisted ? [] : (loadResult(activeDate)?.guesses ?? [])

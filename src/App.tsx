@@ -40,7 +40,7 @@ import { useGlobalResults } from './lib/globalResults'
 import { useSlideNav } from './lib/useSlideNav'
 import { useKeyboardMode } from './lib/useKeyboardMode'
 import { TypingStrip } from './components/TypingStrip'
-import { playBirthdayJingle, playLossBuzzer, playWinJingle } from './lib/sfx'
+import { playBirthdayJingle } from './lib/sfx'
 import logo from './resources/images/assets/Logo.svg'
 import { SKIP, type ClueStage } from './game/types'
 
@@ -194,8 +194,8 @@ function App() {
   // Birthday-level win: confetti from the top, unmounted once it's all fallen.
   const [confetti, setConfetti] = useState(false)
   // Status is tracked per puzzle: without the key, opening an already-finished
-  // day from the Dex reads as a playing→won "transition" and would ring the
-  // jingle and shake the pokeball just for browsing.
+  // day from the Dex reads as a playing→won "transition" and would shake the
+  // pokeball just for browsing.
   const prevResult = useRef({
     key: game.puzzle.date + game.puzzle.answer,
     status: game.status,
@@ -209,23 +209,17 @@ function App() {
       ended && was.key === key && was.status === 'playing'
     if (!resolvedThisSession) return
 
-    // The birthday level swaps the fanfare for Happy Birthday and confetti,
-    // and has no Dex to notify.
+    // The birthday level celebrates a win with Happy Birthday and confetti,
+    // and has no Dex to notify. The normal game makes no sound.
     if (game.birthday) {
       if (game.status === 'won') {
         playBirthdayJingle()
         setConfetti(true)
-      } else {
-        playLossBuzzer()
       }
       return
     }
 
-    // The result jingle — square-wave chiptune, see lib/sfx. Previews get the
-    // sound too (it's feedback on the guess), but not the Dex notification.
-    if (game.status === 'won') playWinJingle()
-    else playLossBuzzer()
-
+    // Previews don't get the Dex notification.
     if (game.preview) return
     const showTimer = setTimeout(() => setDexNotify(true), 1000)
     const hideTimer = setTimeout(() => setDexNotify(false), 3500)

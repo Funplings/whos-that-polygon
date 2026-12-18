@@ -1,8 +1,9 @@
 /**
- * Chiptune result jingles, synthesised with the Web Audio API rather than
- * shipped as files — square-wave oscillators are literally the Game Boy sound
- * chip's voice, so a few scheduled notes get the authentic 8-bit timbre for
- * free and stay in the repo as readable note data.
+ * The birthday level's Happy Birthday, synthesised with the Web Audio API
+ * rather than shipped as a file — square-wave oscillators are literally the
+ * Game Boy sound chip's voice, so a few scheduled notes get the authentic
+ * 8-bit timbre for free and stay in the repo as readable note data. (The
+ * normal game is silent: its win jingle and loss buzzer were taken out.)
  */
 
 let ctx: AudioContext | null = null
@@ -53,30 +54,6 @@ function play(
     osc.start(t0 + at)
     osc.stop(t0 + at + dur + 0.02)
   }
-}
-
-/** Rising C-major arpeggio — the level-up fanfare. */
-export function playWinJingle(): void {
-  play(
-    [
-      { freq: 523.25, at: 0, dur: 0.09 }, // C5
-      { freq: 659.25, at: 0.09, dur: 0.09 }, // E5
-      { freq: 783.99, at: 0.18, dur: 0.09 }, // G5
-      { freq: 1046.5, at: 0.27, dur: 0.3 }, // C6, held
-    ],
-    0.07,
-  )
-}
-
-/** Two low descending tones — the wrong-answer buzzer. */
-export function playLossBuzzer(): void {
-  play(
-    [
-      { freq: 196, at: 0, dur: 0.16 }, // G3
-      { freq: 130.81, at: 0.17, dur: 0.32 }, // C3
-    ],
-    0.09,
-  )
 }
 
 // "Happy Birthday to You" (public domain), in C, 3/4. Each entry is
