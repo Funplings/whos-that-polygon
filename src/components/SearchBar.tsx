@@ -13,10 +13,10 @@ interface Props {
 }
 
 /**
- * The bottom answer bar. It pulls double duty as the game's title — the page
- * has no separate wordmark — so the placeholder is the game name, with a
- * blinking caret to signal that it takes typing. Locked to the bottom of the
- * screen by the App layout; results open upward.
+ * The answer bar. It pulls double duty as the game's title — the page has
+ * no separate wordmark — so the placeholder is the game name, with a
+ * blinking caret to signal that it takes typing. Sits at the top of the
+ * controls, under the header; results open downward, over the starburst.
  */
 export function SearchBar({ disabled, onSubmit, inputRef, caught }: Props) {
   const [query, setQuery] = useState('')
@@ -99,11 +99,11 @@ export function SearchBar({ disabled, onSubmit, inputRef, caught }: Props) {
         </div>
       )}
       {results.length > 0 && (
-        // bottom-full: the list grows upward from the bar, which stays put
-        // above the keyboard on mobile.
+        // top-full: the list grows down from the bar, over the starburst,
+        // in the space between the bar and the keyboard on mobile.
         <ul
           role="listbox"
-          className="absolute bottom-full z-10 mb-1 max-h-64 w-full overflow-auto overscroll-contain border-2 border-ink bg-paper py-1 shadow-[4px_4px_0_0_var(--color-ink)]"
+          className="absolute top-full z-10 mt-1 max-h-64 w-full overflow-auto overscroll-contain border-2 border-ink bg-paper py-1 shadow-[4px_4px_0_0_var(--color-ink)]"
         >
           {results.map((p, i) => (
             <li

@@ -86,8 +86,11 @@ export function SideTabs({
             />
           )}
         </div>
-        {/* The edge tabs, riding on the panel's right side. */}
-        <div className="pointer-events-auto flex w-12 flex-col gap-2 pt-16">
+        {/* The edge tabs, riding on the panel's right side. They start
+            below the answer bar, guesses and clue toggle (a fixed-height
+            stack, ~20rem with the header), beside the starburst's top
+            corner, which leaves that space free. */}
+        <div className="pointer-events-auto flex w-12 flex-col gap-2 pt-[21rem]">
           <button
             type="button"
             onClick={() => toggle('help')}

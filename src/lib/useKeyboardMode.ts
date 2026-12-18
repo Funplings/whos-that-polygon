@@ -73,11 +73,13 @@ interface KeyboardMode {
  *
  * The keyboard's size and iOS's pan are only reported once the keyboard has
  * finished opening, which is too late to start moving. But the pan is
- * predictable: iOS scrolls the focused field towards the middle of what stays
- * visible, and ours sits so low that it always goes as far as it can, the
- * keyboard's full height. So on focus the layout heads straight for that:
- * `top` the keyboard's height, `bottom` 0, using the last measured height (a
- * guess the very first time). It eases there alongside the keyboard and
+ * predictable. iOS leaves the page alone if the field is well clear of the
+ * keyboard (the top of the page, where the layout keeps it); otherwise it
+ * scrolls the field towards the middle of what stays visible, which from low
+ * on the page means as far as it can, the keyboard's full height. So on
+ * focus the layout heads straight for whichever applies — `bottom` the
+ * keyboard's height, or `top` it — using the last measured height (a guess
+ * the very first time). It eases there alongside the keyboard and
  * iOS's pan, which keeps the game pinned to the top of the screen while it
  * shrinks, and when they report in there's nothing left to correct.
  *
@@ -107,10 +109,18 @@ export function useKeyboardMode(
     // waiting for the pan.
     let keyboardAt: number | null = null
     let panTimer: ReturnType<typeof setTimeout> | undefined
+    // Whether iOS will pan for this focus. It only does when the field
+    // would end up near or under the keyboard: from the top half of the
+    // page it opens the keyboard without moving anything.
+    let panExpected = false
 
     function onFocusIn() {
       if (document.activeElement === input.current) {
         guessUntil = performance.now() + GUESS_MS
+        const pageHeight = page.current?.clientHeight ?? window.innerHeight
+        panExpected =
+          IOS &&
+          input.current!.getBoundingClientRect().bottom > pageHeight / 2
         keyboardAt = null
         clearTimeout(panTimer)
         clearTimeout(guessTimer)
@@ -147,7 +157,7 @@ export function useKeyboardMode(
         panTimer = setTimeout(measure, PAN_WAIT_MS + 20)
       }
       const expectPan =
-        IOS &&
+        panExpected &&
         reported < 1 &&
         keyboardAt !== null &&
         performance.now() - keyboardAt < PAN_WAIT_MS
@@ -169,7 +179,9 @@ export function useKeyboardMode(
         // be.
         setFocused(true)
         const guess = lastKeyboard(pageHeight) ?? pageHeight * FIRST_GUESS
-        setInsets(IOS ? { top: guess, bottom: 0 } : { top, bottom: guess })
+        setInsets(
+          panExpected ? { top: guess, bottom: 0 } : { top, bottom: guess },
+        )
       } else {
         // No on-screen keyboard came (iOS skipped it, or a hardware one is
         // attached): back to the full view, which has the field too. A

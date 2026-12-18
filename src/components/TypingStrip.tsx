@@ -54,7 +54,7 @@ export function TypingStrip({
   const keepFocus = (e: React.MouseEvent) => e.preventDefault()
 
   return (
-    <div className="flex flex-col gap-2 pb-2" onMouseDown={keepFocus}>
+    <div className="flex flex-col gap-2 pt-1 pb-2" onMouseDown={keepFocus}>
       {guesses.length > 0 && (
         <ul className="flex gap-2">
           {guesses.map((slug, i) => (

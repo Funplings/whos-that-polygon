@@ -320,8 +320,7 @@ function App() {
           : undefined
       }
     >
-      {/* The logo anchors the top-left corner; the edge tabs start 64px down,
-          so the corner is its alone. */}
+      {/* The logo anchors the top-left corner. */}
       <div className={fold}>
         <header className="flex items-start justify-between gap-3 px-3 pt-3">
           <img
@@ -368,10 +367,11 @@ function App() {
         </header>
       </div>
 
-      {/* Testing banners, floated so they never disturb the fixed layout. */}
+      {/* Testing banners, floated so they never disturb the fixed layout:
+          low over the starburst, clear of the answer bar at the top. */}
       {!condensed &&
         (STAGING || game.preview || game.dateOverride || game.previewMiss) && (
-          <div className="pointer-events-none absolute inset-x-4 top-16 z-30 flex flex-col items-center gap-1">
+          <div className="pointer-events-none absolute inset-x-4 bottom-8 z-30 flex flex-col items-center gap-1">
             {STAGING && (
               <div className="border-2 border-ink bg-poke-red px-3 py-1 text-center text-xs text-white">
                 Staging · all {archivePuzzles.length} puzzles unlocked · results
@@ -399,47 +399,72 @@ function App() {
           </div>
         )}
 
-      {/* touch-action keeps the browser from claiming sideways drags, which
-          drive the slide; vertical panning and pinch-zoom stay native. */}
-      {/* Condensed, tapping the starburst puts the keyboard away, and
-          swiping doesn't change puzzle: typing stays on this one. */}
-      <main
-        className={`keyboard-ease min-h-0 flex-1 px-2 [touch-action:pan-y_pinch-zoom] ${
-          condensed ? 'pt-2' : ''
-        }`}
-        onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
-        {...(condensed ? {} : slide.handlers)}
-      >
-        <div ref={slide.ref} className="h-full" style={slide.style}>
-          <PuzzleImage
-            slug={game.puzzle.answer}
-            image={game.puzzle.image}
-            clueStage={selectedClueStage}
-            pieces={pieces}
-            split={split}
-            onToggleSplit={
-              pieces ? () => setSplitFor(split ? null : puzzleKey) : undefined
-            }
-          />
-        </div>
-      </main>
-
-      {/* The bottom stack never changes height: the clue toggle is always
-          shown (stages not yet unlocked render greyed out), the
-          guesses/solution views match at 8.5rem, and the input/share slot is
-          fixed at h-16 — so the starburst above never resizes mid-game. */}
-      {/* pb reserves the one-line footer strip. The guesses/solution box's
-          pt-3 leaves the swap button that pokes above it clear of the toggle
-          (and inside its fold, which clips). */}
+      {/* The controls stack sits at the top, answer bar first, so that
+          typing on a phone the bar stays in view above the keyboard without
+          iOS panning the page, with the starburst filling what's left below.
+          It never changes height: the clue toggle is always shown (stages
+          not yet unlocked render greyed out), the guesses/solution views
+          match at 8.5rem, and the input/share slot is fixed at h-16 — so the
+          starburst never resizes mid-game. The guesses/solution box's pt-3
+          leaves the swap button that pokes above it clear of the toggle (and
+          inside its fold, which clips). */}
       <div
         className={`keyboard-ease mx-auto flex w-full max-w-sm flex-col px-4 ${
-          condensed ? 'pb-2' : 'pb-7'
+          condensed ? 'pt-2' : ''
         }`}
       >
+        <div className="flex h-16 flex-col justify-center">
+          {ended && !game.preview ? (
+            <ShareBar
+              status={game.status}
+              guessCount={game.guesses.length}
+              puzzleNumber={game.puzzle.number}
+              hintUsed={game.hintUsed}
+              onStats={() => setStatsFor(puzzleKey)}
+              {...(game.birthday && {
+                heading: 'Who’s That Polygon? Birthday Special',
+                url: `${window.location.origin}/alex-birthday`,
+              })}
+            />
+          ) : (
+            <SearchBar
+              disabled={ended}
+              onSubmit={game.submitGuess}
+              inputRef={searchInputRef}
+              caught={caughtSlugs}
+            />
+          )}
+        </div>
+
+        {/* While typing, the guess rows and hint row are folded away, so
+            this strip, just under the answer bar, carries what of them
+            still matters. */}
+        <div
+          className={`fold ${condensed ? '' : 'fold-closed'}`}
+          inert={!condensed}
+        >
+          {/* The strip's padding sits a level in: on the fold's own child it
+              would hold the gap open even while folded. */}
+          <div>
+            <TypingStrip
+              guesses={game.guesses}
+              puzzleKey={puzzleKey}
+              gen={gen}
+              hintShown={hintShown}
+              onToggleHint={toggleHint}
+              unlockedStage={game.clueStage}
+              selectedStage={selectedClueStage}
+              onSelectStage={(stage) => setStagePick({ key: stageKey, stage })}
+              confirmSkip={!isSkipConfirmOff()}
+              onSkip={game.skipGuess}
+            />
+          </div>
+        </div>
+
         {/* The gen hint shares the view select's row rather than taking a
             strip of its own, which leaves the starburst more room on phones. */}
         <div className={fold}>
-          <div className="flex gap-2">
+          <div className="flex gap-2 pt-1">
             {gen && (
               <GenHint gen={gen} shown={hintShown} onToggle={toggleHint} />
             )}
@@ -485,57 +510,35 @@ function App() {
             )}
           </div>
         </div>
-
-        {/* While typing, the guess rows and hint row are folded away, so
-            this strip carries what of them still matters. */}
-        <div
-          className={`fold ${condensed ? '' : 'fold-closed'}`}
-          inert={!condensed}
-        >
-          {/* The strip's padding sits a level in: on the fold's own child it
-              would hold the gap open even while folded. */}
-          <div>
-            <TypingStrip
-              guesses={game.guesses}
-              puzzleKey={puzzleKey}
-              gen={gen}
-              hintShown={hintShown}
-              onToggleHint={toggleHint}
-              unlockedStage={game.clueStage}
-              selectedStage={selectedClueStage}
-              onSelectStage={(stage) => setStagePick({ key: stageKey, stage })}
-              confirmSkip={!isSkipConfirmOff()}
-              onSkip={game.skipGuess}
-            />
-          </div>
-        </div>
-
-        <div className="flex h-16 flex-col justify-center">
-          {ended && !game.preview ? (
-            <ShareBar
-              status={game.status}
-              guessCount={game.guesses.length}
-              puzzleNumber={game.puzzle.number}
-              hintUsed={game.hintUsed}
-              onStats={() => setStatsFor(puzzleKey)}
-              {...(game.birthday && {
-                heading: 'Who’s That Polygon? Birthday Special',
-                url: `${window.location.origin}/alex-birthday`,
-              })}
-            />
-          ) : (
-            <SearchBar
-              disabled={ended}
-              onSubmit={game.submitGuess}
-              inputRef={searchInputRef}
-              caught={caughtSlugs}
-            />
-          )}
-        </div>
       </div>
 
-      {/* Credits, tucked into the bottom stack's padding strip so they never
-          collide with the answer bar above. (The legal line lives in the
+      {/* touch-action keeps the browser from claiming sideways drags, which
+          drive the slide; vertical panning and pinch-zoom stay native. */}
+      {/* Condensed, tapping the starburst puts the keyboard away, and
+          swiping doesn't change puzzle: typing stays on this one. */}
+      <main
+        className={`keyboard-ease min-h-0 flex-1 px-2 pt-2 [touch-action:pan-y_pinch-zoom] ${
+          condensed ? 'pb-2' : 'pb-7'
+        }`}
+        onClick={condensed ? () => searchInputRef.current?.blur() : undefined}
+        {...(condensed ? {} : slide.handlers)}
+      >
+        <div ref={slide.ref} className="h-full" style={slide.style}>
+          <PuzzleImage
+            slug={game.puzzle.answer}
+            image={game.puzzle.image}
+            clueStage={selectedClueStage}
+            pieces={pieces}
+            split={split}
+            onToggleSplit={
+              pieces ? () => setSplitFor(split ? null : puzzleKey) : undefined
+            }
+          />
+        </div>
+      </main>
+
+      {/* Credits, tucked into the strip of padding under the starburst so
+          they never collide with it. (The legal line lives in the
           help drawer, off the game view.) */}
       <footer
         className={`keyboard-ease pointer-events-none absolute right-2 bottom-2 left-2 z-10 text-right text-[0.6rem] leading-none text-white/75 ${
