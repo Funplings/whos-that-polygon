@@ -238,6 +238,10 @@ body {
 .fold {
   display: grid;
   grid-template-rows: 1fr;
+  /* An auto column grows to its content's min-content width, which for
+     the typing strip is every guess name at full length: the strip ran off
+     the screen instead of truncating. */
+  grid-template-columns: minmax(0, 1fr);
   transition:
     grid-template-rows var(--keyboard-duration) var(--keyboard-ease),
     opacity var(--keyboard-duration) var(--keyboard-ease);
