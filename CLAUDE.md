@@ -67,6 +67,14 @@ uses `createRequire` instead.
 `@vercel/og` is pinned to 0.11.1 — 1.0.3 crashes under plain
 Node ESM.
 
+`node scripts/build-schedule-sheet.mjs [out.xlsx]` writes the schedule as a
+spreadsheet for adding commentary (default `exports/puzzle-schedule.xlsx`,
+gitignored): date, Pokémon, a thumbnail of the puzzle art, and a Commentary
+column. Re-running over the same file keeps the commentary, matched by the
+Pokémon's display name so it follows a Pokémon if the schedule changes;
+notes for a Pokémon dropped from the schedule move to an "Unscheduled notes"
+sheet. Re-run it after editing `puzzles.json`.
+
 Polygon exports usually arrive with uneven transparent padding, which shows up
 in-game as the puzzle sitting small and off-centre (object-contain centres the
 canvas, not the drawing). `python3 scripts/trim-polygons.py` crops every

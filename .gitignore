@@ -26,3 +26,6 @@ src/data/dex-sheet.json
 *.njsproj
 *.sln
 *.sw?
+
+# Output of scripts/build-schedule-sheet.mjs
+exports/
