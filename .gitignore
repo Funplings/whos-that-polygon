@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Build output of scripts/build-dex-sheet.mjs, made fresh by dev and build
+src/resources/images/dex/sheet.webp
+src/data/dex-sheet.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
