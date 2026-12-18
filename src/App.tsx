@@ -82,11 +82,16 @@ function App() {
     !game.birthday &&
     game.puzzle.date === today
   const ended = game.status !== 'playing'
-  // Typing on a phone: the keyboard covers the bottom half, so drop to just
-  // the starburst and the answer bar, sized to the space above it.
+  // Typing on a phone, the layout stays as it is: the answer bar is at the
+  // top, so the keyboard just comes up over the bottom of the starburst and
+  // the bar stays in view. The keyboard hook still runs for what it does
+  // beside the condensed view: it stops a drag panning the page under the
+  // keyboard, and puts the page back at the top if iOS leaves it scrolled.
+  // (Its condensed view is switched off here; the code for it stays while
+  // this layout is being tried.)
   const pageRef = useRef<HTMLDivElement>(null)
   const keyboard = useKeyboardMode(searchInputRef, pageRef, !ended)
-  const condensed = keyboard.condensed
+  const condensed = false as boolean
   const fold = `fold ${condensed ? 'fold-closed' : ''}`
 
   // Don't interrupt manual testing with the first-visit rules panel.
