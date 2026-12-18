@@ -13,7 +13,7 @@ npm run preview  # serve the production build
 
 There is no test framework in this project.
 
-Six generator scripts produce committed assets. They are run by hand, never
+Five generator scripts produce committed assets. They are run by hand, never
 as part of the build:
 
 ```bash
@@ -22,7 +22,6 @@ node scripts/fetch-artwork.mjs        # downloads missing reveal images
 node scripts/build-eyecatch.mjs       # regenerates the red-rays backdrop SVG
 node scripts/build-og-image.mjs       # renders the link-preview cards (needs Chrome)
 node scripts/build-pieces.mjs         # renders src/resources/images/pieces/ from the Figma export
-python3 scripts/build-dex-sheet.py    # packs every polygon into the Dex's one sprite sheet (needs Pillow)
 ```
 
 `build-pieces.mjs` reads `scripts/figma/mons.svg`: the designer's Figma
@@ -74,18 +73,19 @@ canvas, not the drawing). `python3 scripts/trim-polygons.py` crops every
 polygon PNG to its alpha bounding box in place; it is idempotent, so run it
 after dropping in new art.
 
-**After any change to `polygons/`, re-run `python3 scripts/build-dex-sheet.py`**
-(after trimming). The Dex draws every thumbnail from one sprite sheet
-(`src/resources/images/dex/sheet.webp` + `src/data/dex-sheet.json`) so opening
-it costs one CDN request, not one per box. A puzzle missing from the sheet
-still shows, from its own PNG, but costs a request again; a stale sheet shows
-the old art.
+The Dex draws every thumbnail from one sprite sheet so opening it costs one
+CDN request, not one per box. `scripts/build-dex-sheet.mjs` packs every PNG in
+`polygons/` into it, and runs by itself before `npm run dev` and at the start
+of `npm run build` (so on every deploy), ahead of `tsc`, which needs its JSON.
+Its output (`src/resources/images/dex/sheet.webp`, `src/data/dex-sheet.json`)
+is gitignored, so there's nothing to re-run after adding art. Art dropped in
+while the dev server is running shows from its own PNG until the next start.
+Running Vite directly (`npx vite`) skips it.
 
 ## Generated files — do not hand-edit
 
-`src/data/pokemon.json`, `src/resources/images/misc/burst-red.svg`, and the
-Dex sprite sheet (`dex/sheet.webp`, `src/data/dex-sheet.json`) are script
-output. A re-run overwrites them wholesale, so edits made directly to
+`src/data/pokemon.json` and `src/resources/images/misc/burst-red.svg` are
+script output. A re-run overwrites them wholesale, so edits made directly to
 them disappear silently. Change the generator instead:
 
 | Want to change | Edit in `build-pokemon-list.mjs` |
