@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { POLYGONS } from '../game/polygons'
+import { dexSheetStyle } from '../game/dexSheet'
 import { normalizeName, officialArtUrl, pokemonBySlug } from '../game/pokemon'
 import { loadResult } from '../lib/storage'
 import type { Puzzle } from '../game/types'
@@ -242,6 +243,43 @@ function HelpPanel({ onClose }: { onClose: () => void }) {
 
 type DexView = 'calendar' | 'number'
 
+// Ink silhouette, not crushed black — invert(0.125) lifts 0 to the palette's
+// #202020.
+const SILHOUETTE = 'brightness(0) invert(0.125)'
+
+/**
+ * A Dex box's art, drawn from the shared sprite sheet (game/dexSheet) so the
+ * whole Dex costs one image request. A square, centred in the box: each cell
+ * holds its polygon contained and centred, as object-contain did the PNG.
+ *
+ * pointer-events-none: the silhouette filter is cosmetic, so no image context
+ * menu (open-in-new-tab showed the answer in full colour). A background has
+ * none anyway; the fallback <img> needs it.
+ */
+function DexThumb({ slug, silhouette }: { slug: string; silhouette: boolean }) {
+  const filter = silhouette ? SILHOUETTE : undefined
+  const cell = dexSheetStyle(slug)
+  if (!cell) {
+    // Art newer than the sheet: the PNG still works, at one request each.
+    return (
+      <img
+        src={POLYGONS[slug]}
+        alt=""
+        loading="lazy"
+        style={{ filter }}
+        className="pointer-events-none h-full w-full object-contain select-none"
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden
+      style={{ ...cell, filter }}
+      className="pointer-events-none mx-auto block aspect-square h-full max-w-full select-none"
+    />
+  )
+}
+
 /**
  * The small always-on label along a Dex box's bottom edge: the box's date in
  * calendar view, the species' dex number in number view. It sits below the
@@ -470,22 +508,7 @@ function DexPanel({
                   {/* The polygon art is the box's content: full colour once
                       completed, black silhouette (the same treatment as the
                       game's first clue stage) while unsolved. */}
-                  <img
-                    src={POLYGONS[slug]}
-                    alt=""
-                    loading="lazy"
-                    style={
-                      completed
-                        ? undefined
-                        : // Ink silhouette, not crushed black — invert(0.125)
-                          // lifts 0 to the palette's #202020.
-                          { filter: 'brightness(0) invert(0.125)' }
-                    }
-                    // pointer-events-none: the silhouette filter is cosmetic,
-                    // so no image context menu (open-in-new-tab showed the
-                    // answer in full colour).
-                    className="pointer-events-none h-full w-full object-contain select-none"
-                  />
+                  <DexThumb slug={slug} silhouette={!completed} />
                   {completed && (
                     <span
                       aria-hidden
