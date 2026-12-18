@@ -1,5 +1,6 @@
 import { pokemonBySlug } from '../game/pokemon'
 import { MAX_GUESSES, SKIP } from '../game/types'
+import { FitText } from './FitText'
 
 interface Props {
   guesses: string[]
@@ -71,12 +72,12 @@ export function GuessRow({ guesses, answer, onEmptySlotClick, onSkip }: Props) {
         return (
           <div
             key={i}
-            className={`flex h-10 items-center justify-between border-2 border-poke-red bg-paper px-4 text-sm ${
+            className={`flex h-10 items-center justify-between gap-3 border-2 border-poke-red bg-paper px-4 text-sm ${
               correct ? 'text-emerald-700' : 'text-poke-red'
             }`}
           >
-            <span>{pokemonBySlug(slug)?.displayName ?? slug}</span>
-            <span aria-hidden className="text-base leading-none">
+            <FitText>{pokemonBySlug(slug)?.displayName ?? slug}</FitText>
+            <span aria-hidden className="shrink-0 text-base leading-none">
               {correct ? '✓' : '×'}
             </span>
           </div>
