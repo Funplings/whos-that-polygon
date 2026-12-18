@@ -271,12 +271,20 @@ function DexThumb({ slug, silhouette }: { slug: string; silhouette: boolean }) {
       />
     )
   }
+  // The square is the largest that fits the box's padding area. Sized off
+  // that area (a size container) rather than off the box, so it takes no
+  // part in sizing the box: with h-full and aspect-square, Safari sized the
+  // box from the thumb and the thumb from the box, and both came out tall.
   return (
     <span
       aria-hidden
-      style={{ ...cell, filter }}
-      className="pointer-events-none mx-auto block aspect-square h-full max-w-full select-none"
-    />
+      className="pointer-events-none absolute inset-1.5 flex items-center justify-center select-none [container-type:size]"
+    >
+      <span
+        style={{ ...cell, filter }}
+        className="block aspect-square w-[min(100cqw,100cqh)]"
+      />
+    </span>
   )
 }
 
