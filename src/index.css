@@ -230,6 +230,13 @@ body {
   transition-duration: var(--keyboard-duration);
   transition-timing-function: var(--keyboard-ease);
 }
+/* The page's top padding undoes iOS panning the page up for the keyboard, a
+   pan iOS makes in one step, so it must land in one step too. Eased, it
+   lagged the pan by its 300ms: the game shot up above the screen's top edge
+   and slid back down. Only the bottom (room for the keyboard) eases. */
+.keyboard-ease.pan-follow {
+  transition-property: padding-bottom, opacity, visibility;
+}
 
 /* A section the condensed view folds away: the grid row eases between its
    content's height and zero. The content clips while folded and for the

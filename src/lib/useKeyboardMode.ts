@@ -25,7 +25,9 @@ interface KeyboardMode {
   condensed: boolean
   /** Padding that fits the page's content into the visible area: `top`
    *  undoes iOS panning the page up, `bottom` clears the keyboard. The page
-   *  itself stays full height, so its backdrop runs on under the keyboard. */
+   *  itself stays full height, so its backdrop runs on under the keyboard.
+   *  `top` applies even when not condensed: it follows the pan both ways,
+   *  including iOS panning back after the keyboard goes. */
   insets: { top: number; bottom: number }
 }
 
@@ -77,7 +79,11 @@ export function useKeyboardMode(
       if (!field || document.activeElement !== field) {
         opened = false
         setFocused(false)
-        setInsets({ top: 0, bottom: 0 })
+        // iOS takes ~100ms to pan back after the blur. Dropping `top` to 0
+        // now left the game that far above the screen's top for those
+        // frames; tracking the pan (visualViewport scroll calls back here)
+        // lands it at 0 in step with iOS.
+        setInsets({ top: vv?.offsetTop ?? 0, bottom: 0 })
         return
       }
       const pageHeight = page.current?.clientHeight ?? window.innerHeight
@@ -96,9 +102,10 @@ export function useKeyboardMode(
       } else if (opened) {
         // Keyboard put away with the field still focused: back to the full
         // view, without blurring (a mistaken blur would shut the keyboard).
-        // It reopening fires a resize, which condenses again.
+        // It reopening fires a resize, which condenses again. `top` keeps
+        // following iOS's pan back down, as after a blur.
         setFocused(false)
-        setInsets({ top: 0, bottom: 0 })
+        setInsets({ top, bottom: 0 })
       } else if (performance.now() < guessUntil) {
         // Still on its way up: aim for where it will be.
         setFocused(true)

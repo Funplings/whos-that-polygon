@@ -308,17 +308,15 @@ function App() {
     // keyboard, while the page (and its backdrop) stays full height beneath.
     <div
       ref={pageRef}
-      className={`eyecatch keyboard-ease flex h-dvh flex-col overflow-clip ${
+      className={`eyecatch keyboard-ease pan-follow flex h-dvh flex-col overflow-clip ${
         PARALLEL_RAYS ? 'eyecatch-parallel' : ''
       }`}
-      style={
-        condensed
-          ? {
-              paddingTop: keyboard.insets.top,
-              paddingBottom: keyboard.insets.bottom,
-            }
-          : undefined
-      }
+      style={{
+        // Always: it tracks iOS's pan, which outlasts the condensed view by
+        // the ~100ms iOS takes to pan back.
+        paddingTop: keyboard.insets.top,
+        paddingBottom: condensed ? keyboard.insets.bottom : undefined,
+      }}
     >
       {/* The logo anchors the top-left corner; the edge tabs start 64px down,
           so the corner is its alone. */}
