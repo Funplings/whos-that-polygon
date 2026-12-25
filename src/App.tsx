@@ -174,7 +174,9 @@ function App() {
   const globalResults = useGlobalResults(
     game.puzzle.date,
     finishedGame,
-    !game.dateOverride && !game.birthday && !STAGING,
+    // The tally is keyed by date alone. Don't submit guesses from an older
+    // version of the puzzle against the current answer.
+    !game.dateOverride && !game.birthday && !game.puzzle.rescheduled && !STAGING,
   )
 
   // Pokémon that were the answer on a day the player finished, won or lost,
@@ -236,18 +238,31 @@ function App() {
     game.puzzle.answer,
   ])
 
-  // The puzzle is resolved once when the app mounts, so past midnight the page
-  // would keep serving yesterday's polygon — and save guesses against
-  // yesterday's date. Reloading swaps in the new one. Progress is persisted
-  // per date, so nothing in flight is lost. (The visible countdown is gone by
-  // design; the rollover behaviour stays.)
+  // The next midnight is always in the future, even just after rollover.
+  // Compare against the day we opened, including when a phone wakes a
+  // suspended tab. Reload to pick up any schedule edits deployed since then.
   useEffect(() => {
     if (!isTodayPuzzle) return
-    const id = setInterval(() => {
-      if (msUntilNextPuzzle() === 0) window.location.reload()
-    }, 1000)
-    return () => clearInterval(id)
-  }, [isTodayPuzzle])
+    let timer: number
+    function checkDay() {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      const now = new Date()
+      if (todayISO(now) !== today) {
+        window.location.reload()
+        return
+      }
+      timer = window.setTimeout(checkDay, msUntilNextPuzzle(now))
+    }
+    checkDay()
+    document.addEventListener('visibilitychange', checkDay)
+    window.addEventListener('pageshow', checkDay)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', checkDay)
+      window.removeEventListener('pageshow', checkDay)
+    }
+  }, [isTodayPuzzle, today])
 
   function closePanel(next: PanelView | null) {
     if (panel === 'help' && next === null) markRulesSeen()

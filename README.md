@@ -26,8 +26,8 @@ npm install
 npm run dev
 ```
 
-Other scripts: `npm run build` (typecheck + production build), `npm run preview`
-(serve the build), `npm run lint` (Oxlint).
+Use `npm test` for the puzzle regression tests and `npm run lint` for Oxlint.
+`npm run build` typechecks and builds the app. `npm run preview` serves that build.
 
 ## How it fits together
 
@@ -186,6 +186,11 @@ Once the list runs out it cycles from the top, so a polygon that isn't in
 `order` is never played. Same day, same puzzle, no server involved. Puzzles
 roll over at midnight **Eastern** time, so everyone is on the same one.
 
+The first guess saves the answer alongside the guesses. If a schedule edit
+changes that date, the game and Dex keep the puzzle the player started.
+New players, date previews and shared link images use the published schedule.
+The app skips submitting an older version's guesses to the day's tally.
+
 ### Previewing a specific Pokémon
 
 Handy for checking new art without waiting for its day:
@@ -232,9 +237,9 @@ including any link someone shares. Vercel checks the filesystem before applying
 rewrites, so hashed assets are still served directly rather than swallowed by
 the catch-all.
 
-Assets get a one-year immutable cache header. That's safe because Vite
-content-hashes every filename, so a changed file is a new URL; `index.html`
-deliberately isn't covered, since it's what points at the current hashes.
+Assets get a one-year immutable cache header. Vite gives each changed file a
+new URL. Both the homepage middleware and `index.html` send `no-store` so
+each visit picks up the bundle containing the current schedule.
 
 Two things worth knowing before going live:
 

@@ -10,6 +10,7 @@
     "predev": "node scripts/build-dex-sheet.mjs",
     "dev": "vite",
     "build": "node scripts/build-dex-sheet.mjs && tsc -b && vite build",
+    "test": "node --test",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -2,6 +2,7 @@ import schedule from '../data/puzzles.json'
 import { POLYGONS } from './polygons'
 import type { Puzzle } from './types'
 import { STAGING } from '../lib/staging'
+import { loadResult } from '../lib/storage'
 
 /**
  * Puzzles roll over at midnight Eastern, not in the player's own timezone, so
@@ -105,6 +106,17 @@ export function puzzleForDate(dateISO: string): Puzzle {
   }
 }
 
+/** Keep a started game on the puzzle the player actually saw. Date probes
+ *  still use the published schedule directly. */
+export function puzzleForPlay(dateISO: string): Puzzle {
+  const puzzle = puzzleForDate(dateISO)
+  const answer = loadResult(dateISO)?.answer
+  if (!answer || answer === puzzle.answer || !Object.hasOwn(POLYGONS, answer)) {
+    return puzzle
+  }
+  return { ...puzzle, answer, image: POLYGONS[answer], rescheduled: true }
+}
+
 // Staging (lib/staging) unlocks every scheduled puzzle in the Dex, turns on
 // the URL overrides below, and never saves or reports results.
 export { STAGING }
@@ -117,7 +129,7 @@ export function lastScheduledDate(): string {
 export function puzzlesThrough(dateISO: string): Puzzle[] {
   const count = daysBetween(schedule.startDate, dateISO) + 1
   return Array.from({ length: Math.max(0, count) }, (_, index) =>
-    puzzleForDate(addDays(schedule.startDate, index)),
+    puzzleForPlay(addDays(schedule.startDate, index)),
   )
 }
 

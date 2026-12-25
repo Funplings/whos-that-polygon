@@ -67,7 +67,9 @@ export default async function middleware(
     return new Response(html, {
       headers: {
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'public, max-age=0, must-revalidate',
+        // The HTML selects the bundle containing the current schedule.
+        // Only the content-hashed assets are safe to reuse across deploys.
+        'Cache-Control': 'no-store',
       },
     })
   } catch {

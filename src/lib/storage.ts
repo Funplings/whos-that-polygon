@@ -26,13 +26,26 @@ function writeGame(key: string, value: string): void {
 export function loadResult(dateISO: string): DayResult | null {
   try {
     const raw = readGame(RESULT_PREFIX + dateISO)
-    return raw ? (JSON.parse(raw) as DayResult) : null
+    if (!raw) return null
+    const result = JSON.parse(raw) as DayResult
+    if (result.date !== dateISO || !Array.isArray(result.guesses)) return null
+
+    // Legacy saves didn't record the answer. A win always ends with it.
+    // On #130, Grotle marked wrong also identifies the old Dusknoir game.
+    // Other misses alone can't tell us which version the player saw.
+    if (!result.answer) {
+      if (result.status === 'won') result.answer = result.guesses.at(-1)
+      else if (dateISO === '2026-12-24' && result.guesses.includes('grotle')) {
+        result.answer = 'dusknoir'
+      }
+    }
+    return result
   } catch {
     return null
   }
 }
 
-export function saveResult(result: DayResult): void {
+export function saveResult(result: DayResult & { answer: string }): void {
   try {
     writeGame(RESULT_PREFIX + result.date, JSON.stringify(result))
   } catch {

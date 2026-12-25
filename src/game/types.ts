@@ -28,6 +28,8 @@ export interface Puzzle {
   image: string
   /** Answer slug, matches Pokemon.name */
   answer: string
+  /** This device played a different answer before a schedule change. */
+  rescheduled?: boolean
   /** True when loaded via a /slug preview URL (not persisted, not scheduled) */
   preview?: boolean
 }
@@ -50,6 +52,8 @@ export const SKIP = '_skip'
 export interface DayResult {
   date: string
   puzzleNumber: number
+  /** The puzzle these guesses belong to. Absent on some older saves. */
+  answer?: string
   /** Guess slugs in order; SKIP for a skipped guess */
   guesses: string[]
   status: GameStatus

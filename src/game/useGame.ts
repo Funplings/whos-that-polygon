@@ -5,6 +5,7 @@ import {
   overrideDateFromUrl,
   overrideSlugFromUrl,
   puzzleForDate,
+  puzzleForPlay,
   puzzleForSlug,
   todayISO,
 } from './puzzle'
@@ -75,13 +76,11 @@ export function useGame(dateISO = todayISO()): GameState {
   const preview = override !== null
   const previewMiss = requested && !override ? requested : null
 
-  const puzzle = useMemo(
-    () =>
-      IS_BIRTHDAY
-        ? birthdayPuzzle(activeDate)
-        : (override ?? puzzleForDate(activeDate)),
-    [override, activeDate],
-  )
+  const puzzle = useMemo(() => {
+    if (IS_BIRTHDAY) return birthdayPuzzle(activeDate)
+    if (dateOverride) return puzzleForDate(dateOverride)
+    return override ?? puzzleForPlay(activeDate)
+  }, [override, dateOverride, activeDate])
   // Neither a slug preview nor a date probe touches storage: they'd otherwise
   // read and write real results for days the player hasn't actually played.
   // The birthday level is replayable on every visit, so it doesn't either.
@@ -128,6 +127,7 @@ export function useGame(dateISO = todayISO()): GameState {
           saveResult({
             date: activeDate,
             puzzleNumber: puzzle.number,
+            answer: puzzle.answer,
             guesses: next,
             status: deriveStatus(next, puzzle.answer),
           })
